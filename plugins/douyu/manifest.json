@@ -22,5 +22,6 @@
     "cookies": ["douyu.com"],
     "websocket": ["danmuproxy.douyu.com", "*.douyu.com"]
   },
-  "capabilities": ["room", "stream", "danmaku", "login_qr", "hot_rooms"]
+  "capabilities": ["room", "stream", "danmaku", "login_qr", "hot_rooms"],
+  "badge": { "text": "斗", "color": "#f97316", "colorEnd": "#ea580c" }
 }

@@ -1147,6 +1147,31 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn every_plugin_in_plugins_dir_loads_and_validates() {
+        let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../plugins");
+        let mut loaded_count = 0usize;
+        for entry in std::fs::read_dir(&root).expect("read plugins dir") {
+            let entry = entry.unwrap();
+            let dir = entry.path();
+            if !dir.is_dir() || !dir.join("manifest.json").is_file() {
+                continue;
+            }
+            let plugin = LoadedPlugin::load_from_dir(&dir, &ProxyPolicy::Direct, HashMap::new())
+                .await
+                .unwrap_or_else(|e| panic!("plugin in {} failed to load: {e}", dir.display()));
+            assert_eq!(plugin.manifest.api_version, 1);
+            // Every plugin must handle empty/unrelated inputs cleanly without throwing.
+            assert_eq!(plugin.match_input("").await.unwrap(), None);
+            assert_eq!(
+                plugin.match_input("https://unrelated.example.invalid/abc").await.unwrap(),
+                None
+            );
+            loaded_count += 1;
+        }
+        assert!(loaded_count >= 5, "expected at least 5 plugins, got {loaded_count}");
+    }
+
+    #[tokio::test]
     async fn all_official_plugins_load_and_match_urls() {
         let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../plugins");
 
@@ -1283,6 +1308,80 @@ mod tests {
                 .take(4)
                 .map(|s| format!("{}(audio={})", s.label, s.audio_url.is_some()))
                 .collect::<Vec<_>>()
+        );
+    }
+
+    #[tokio::test]
+    #[ignore]
+    async fn live_smoke_huya_plugin() {
+        let _ = tracing_subscriber::fmt().with_env_filter("info").try_init();
+        let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../plugins");
+        let huya = LoadedPlugin::load_from_dir(
+            root.join("huya"),
+            &ProxyPolicy::InheritSystem,
+            HashMap::new(),
+        )
+        .await
+        .expect("huya plugin must load");
+
+        let hot = huya.get_hot_rooms(6).await.expect("huya get_hot_rooms");
+        assert!(!hot.is_empty(), "expected live Huya hot rooms");
+        let first = &hot[0];
+        let (room, streams) = huya
+            .resolve_v2(&first.room_id, &StreamOptions::default())
+            .await
+            .expect("huya resolve")
+            .expect("huya resolve_v2 must return Some");
+        assert!(!streams.is_empty(), "expected playable Huya streams");
+
+        // Verify signed FLV stream URL returns HTTP 200 from CDN
+        let client = reqwest::Client::builder()
+            .timeout(std::time::Duration::from_secs(10))
+            .build()
+            .unwrap();
+        let mut req = client.get(&streams[0].url);
+        for (k, v) in &streams[0].headers {
+            req = req.header(k, v);
+        }
+        let resp = req.send().await.expect("huya stream HTTP request");
+        assert!(
+            resp.status().is_success(),
+            "huya stream returned HTTP {}",
+            resp.status()
+        );
+        let stream_status = resp.status();
+        drop(resp);
+
+        // Verify Tars WebSocket danmaku connects and receives live chat messages
+        let mut rx = huya
+            .start_danmaku_session("smoke-huya", &room.room_id)
+            .await
+            .expect("huya danmaku session");
+        let mut got = Vec::new();
+        let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(5);
+        while got.len() < 3 && tokio::time::Instant::now() < deadline {
+            tokio::select! {
+                _ = huya._runtime.idle() => {}
+                msg = tokio::time::timeout(std::time::Duration::from_secs(4), rx.recv()) => {
+                    match msg {
+                        Ok(Some(ev)) => got.push(format!("{}: {}", ev.sender.as_deref().unwrap_or(""), ev.plain_text())),
+                        _ => break,
+                    }
+                }
+            }
+        }
+        let _ = huya.stop_danmaku_session("smoke-huya").await;
+
+        println!(
+            "Huya live smoke OK: hot={}, room={} ({}) status={:?} streams={} ({:?}) flv_http={} danmaku_recv={:?}",
+            hot.len(),
+            room.room_id,
+            room.anchor_name,
+            room.status,
+            streams.len(),
+            streams.iter().map(|s| format!("{}[{}]", s.label, s.line_name.as_deref().unwrap_or(""))).collect::<Vec<_>>(),
+            stream_status,
+            got
         );
     }
 

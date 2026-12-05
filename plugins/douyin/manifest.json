@@ -53,6 +53,7 @@
     "websocket": []
   },
   "capabilities": ["room", "stream", "hot_rooms"],
+  "badge": { "text": "抖", "color": "#0ea5e9", "colorEnd": "#111827" },
   "settingsSchema": [
     {
       "key": "region_mode",

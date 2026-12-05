@@ -8,6 +8,7 @@
   "entry": "index.js",
   "domains": ["live.bilibili.com", "www.bilibili.com", "bilibili.com", "b23.tv"],
   "urlPatterns": ["*://live.bilibili.com/*", "*://*.bilibili.com/*", "*://b23.tv/*"],
+  "badge": { "text": "B", "color": "#fb7299", "colorEnd": "#e11d48" },
   "permissions": {
     "network": [
       "api.live.bilibili.com",

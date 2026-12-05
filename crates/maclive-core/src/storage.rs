@@ -537,49 +537,34 @@ impl AppStore {
 fn infer_platform_and_room(raw_url: &str) -> Option<(String, String)> {
     let u = url::Url::parse(raw_url).ok()?;
     let host = u.host_str()?.to_ascii_lowercase();
+    let labels: Vec<&str> = host.split('.').filter(|s| !s.is_empty()).collect();
+    if labels.len() < 2 {
+        return None;
+    }
+    let brand = if host.ends_with("youtu.be") {
+        "youtube".to_string()
+    } else {
+        labels[labels.len() - 2].to_string()
+    };
+    for key in ["rid", "v", "room_id", "roomid"] {
+        if let Some((_, val)) = u.query_pairs().find(|(k, _)| k.eq_ignore_ascii_case(key)) {
+            let trimmed = val.trim();
+            if !trimmed.is_empty() {
+                return Some((brand, trimmed.to_string()));
+            }
+        }
+    }
     let segs: Vec<&str> = u.path().split('/').filter(|s| !s.is_empty()).collect();
-    if host.contains("bilibili.com") {
-        let rid = segs.last()?.to_string();
-        return Some(("bilibili".into(), rid));
+    let slug = segs
+        .iter()
+        .rev()
+        .find(|s| !matches!(s.to_ascii_lowercase().as_str(), "live" | "video" | "watch"))
+        .or_else(|| segs.last())?;
+    let clean = slug.trim_start_matches('@').trim();
+    if clean.is_empty() {
+        return None;
     }
-    if host.contains("twitch.tv") {
-        let login = segs.first()?.to_ascii_lowercase();
-        return Some(("twitch".into(), login));
-    }
-    if host.contains("douyu.com") {
-        if let Some((_, rid)) = u.query_pairs().find(|(k, _)| k == "rid") {
-            return Some(("douyu".into(), rid.into_owned()));
-        }
-        let rid = segs.last()?.to_string();
-        return Some(("douyu".into(), rid));
-    }
-    if host.contains("huya.com") {
-        let rid = segs.first()?.to_string();
-        return Some(("huya".into(), rid));
-    }
-    if host.contains("douyin.com") {
-        if let Some(rid) = segs.last() {
-            if !rid.is_empty() && rid.chars().all(|c| c.is_ascii_digit()) {
-                return Some(("douyin".into(), (*rid).to_string()));
-            }
-        }
-    }
-    if host.contains("tiktok.com") {
-        if let Some(first) = segs.first() {
-            if let Some(user) = first.strip_prefix('@') {
-                return Some(("tiktok".into(), user.to_string()));
-            }
-        }
-    }
-    if host.contains("youtube.com") || host.contains("youtu.be") {
-        if let Some((_, vid)) = u.query_pairs().find(|(k, _)| k == "v") {
-            return Some(("youtube".into(), vid.into_owned()));
-        }
-        if let Some(first) = segs.first() {
-            return Some(("youtube".into(), (*first).to_string()));
-        }
-    }
-    None
+    Some((brand, clean.to_string()))
 }
 
 fn now_unix() -> u64 {

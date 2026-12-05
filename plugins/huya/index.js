@@ -394,12 +394,16 @@
 
     const headers = { "User-Agent": STREAM_UA };
     const sources = [];
-    for (const tier of tiers) {
+    // Keep top CDN line for every tier + up to 2 backup CDN lines for the highest tier
+    // so the player quality selector stays concise while still offering CDN failover.
+    for (let ti = 0; ti < tiers.length; ti++) {
+      const tier = tiers[ti];
       const bit = Number(tier.iBitRate) || 0;
       const quality = bit > 0 ? bit : Math.max(maxBit, 10000) + 1;
       const hevcOk = Number(tier.iHEVCBitRate) > 0;
       const codec = wantHevc && hevcOk ? "hevc" : "avc";
-      for (const line of sortedLines) {
+      const linesForTier = ti === 0 ? sortedLines.slice(0, 3) : sortedLines.slice(0, 1);
+      for (const line of linesForTier) {
         const useHls = (wantHls || !line.sFlvUrl) && line.sHlsUrl;
         const base = useHls ? line.sHlsUrl : line.sFlvUrl;
         const suffix = useHls ? line.sHlsUrlSuffix || "m3u8" : line.sFlvUrlSuffix || "flv";

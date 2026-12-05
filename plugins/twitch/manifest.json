@@ -21,5 +21,6 @@
     "cookies": ["twitch.tv"],
     "websocket": ["irc-ws.chat.twitch.tv"]
   },
-  "capabilities": ["room", "stream", "danmaku", "emotes", "send_message", "hot_rooms"]
+  "capabilities": ["room", "stream", "danmaku", "emotes", "send_message", "hot_rooms"],
+  "badge": { "text": "Tw", "color": "#9146ff", "colorEnd": "#6d28d9" }
 }

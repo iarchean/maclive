@@ -12,14 +12,32 @@
     hot_rooms: "热门推荐",
   };
 
-  const AVATAR_THEMES = {
-    bilibili: { bg: "linear-gradient(135deg, #fb7299, #e11d48)", text: "B" },
-    douyin: { bg: "linear-gradient(135deg, #0ea5e9, #111827)", text: "抖" },
-    youtube: { bg: "linear-gradient(135deg, #ef4444, #b91c1c)", text: "YT" },
-    twitch: { bg: "linear-gradient(135deg, #9146ff, #6d28d9)", text: "Tw" },
-    douyu: { bg: "linear-gradient(135deg, #f97316, #ea580c)", text: "斗" },
-    huya: { bg: "linear-gradient(135deg, #facc15, #f59e0b)", text: "虎" },
-  };
+  const FALLBACK_GRADIENTS = [
+    ["#3b82f6", "#1d4ed8"],
+    ["#0ea5e9", "#0369a1"],
+    ["#f97316", "#ea580c"],
+    ["#9146ff", "#6d28d9"],
+    ["#fb7299", "#e11d48"],
+    ["#10b981", "#047857"],
+    ["#f59e0b", "#d97706"],
+  ];
+
+  function resolvePluginBadge(p) {
+    if (p.badge && typeof p.badge === "object") {
+      const c1 = String(p.badge.color || "#3b82f6");
+      const c2 = String(p.badge.colorEnd || c1);
+      const text = String(p.badge.text || (p.name || "P").slice(0, 1)).slice(0, 2);
+      return { bg: `linear-gradient(135deg, ${c1}, ${c2})`, text };
+    }
+    const key = String(p.slug || p.id || "p");
+    let h = 0;
+    for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+    const [c1, c2] = FALLBACK_GRADIENTS[h % FALLBACK_GRADIENTS.length];
+    return {
+      bg: `linear-gradient(135deg, ${c1}, ${c2})`,
+      text: (p.name || key).slice(0, 1).toUpperCase(),
+    };
+  }
 
   let allPlugins = [];
   let activeFilter = "all";
@@ -158,10 +176,7 @@
 
     grid.innerHTML = filtered
       .map((p) => {
-        const theme = AVATAR_THEMES[p.slug] || {
-          bg: "linear-gradient(135deg, #3b82f6, #1d4ed8)",
-          text: (p.name || "P").slice(0, 1).toUpperCase(),
-        };
+        const theme = resolvePluginBadge(p);
         const caps = (p.capabilities || [])
           .filter((c) => CAP_LABELS[c])
           .map((c) => `<span class="cap-tag">${escapeHtml(CAP_LABELS[c])}</span>`)

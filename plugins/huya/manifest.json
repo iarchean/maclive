@@ -37,6 +37,11 @@
     "danmaku",
     "hot_rooms"
   ],
+  "badge": {
+    "text": "虎",
+    "color": "#facc15",
+    "colorEnd": "#f59e0b"
+  },
   "settingsSchema": [
     {
       "key": "prefer_codec",

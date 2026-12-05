@@ -107,26 +107,27 @@ def build() -> None:
         shutil.copy2(manifest_path, out_dir / "manifest.json")
         shutil.copy2(entry_path, out_dir / entry_name)
 
-        entries.append(
-            {
-                "id": manifest["id"],
-                "slug": slug,
-                "name": manifest["name"],
-                "author": manifest.get("author", "Community"),
-                "version": manifest["version"],
-                "apiVersion": manifest["apiVersion"],
-                "description": manifest.get("description", ""),
-                "domains": manifest.get("domains", []),
-                "urlPatterns": manifest.get("urlPatterns", []),
-                "capabilities": manifest.get("capabilities", []),
-                "permissions": manifest.get("permissions", {}),
-                "settingsSchema": manifest.get("settingsSchema", []),
-                "manifestUrl": f"{BASE_URL}/plugins/{slug}/manifest.json",
-                "entryUrl": f"{BASE_URL}/plugins/{slug}/{entry_name}",
-                "entrySha256": entry_sha256,
-                "sizeBytes": len(script_bytes),
-            }
-        )
+        entry_obj = {
+            "id": manifest["id"],
+            "slug": slug,
+            "name": manifest["name"],
+            "author": manifest.get("author", "Community"),
+            "version": manifest["version"],
+            "apiVersion": manifest["apiVersion"],
+            "description": manifest.get("description", ""),
+            "domains": manifest.get("domains", []),
+            "urlPatterns": manifest.get("urlPatterns", []),
+            "capabilities": manifest.get("capabilities", []),
+            "permissions": manifest.get("permissions", {}),
+            "settingsSchema": manifest.get("settingsSchema", []),
+            "manifestUrl": f"{BASE_URL}/plugins/{slug}/manifest.json",
+            "entryUrl": f"{BASE_URL}/plugins/{slug}/{entry_name}",
+            "entrySha256": entry_sha256,
+            "sizeBytes": len(script_bytes),
+        }
+        if isinstance(manifest.get("badge"), dict):
+            entry_obj["badge"] = manifest["badge"]
+        entries.append(entry_obj)
 
     if all_errors:
         print("Plugin registry validation failed:", file=sys.stderr)

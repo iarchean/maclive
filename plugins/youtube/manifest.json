@@ -21,5 +21,6 @@
     "cookies": ["youtube.com"],
     "websocket": []
   },
-  "capabilities": ["room", "stream", "danmaku", "hot_rooms"]
+  "capabilities": ["room", "stream", "danmaku", "hot_rooms"],
+  "badge": { "text": "YT", "color": "#ef4444", "colorEnd": "#b91c1c" }
 }

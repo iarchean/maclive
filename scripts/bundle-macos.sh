@@ -46,13 +46,15 @@ if [ -f "$ROOT_DIR/tools/maclive-vision/main.swift" ] && command -v swiftc >/dev
   chmod +x "$MACOS_DIR/maclive-vision"
 fi
 
-# Copy built-in official plugins
-for p in bilibili twitch youtube douyu douyin huya; do
-  if [ -d "$ROOT_DIR/plugins/$p" ]; then
-    cp -R "$ROOT_DIR/plugins/$p" "$RESOURCES/plugins/$p"
+# Auto-discover and copy all plugins containing manifest.json
+for pdir in "$ROOT_DIR/plugins"/*; do
+  if [ -d "$pdir" ] && [ -f "$pdir/manifest.json" ]; then
+    cp -R "$pdir" "$RESOURCES/plugins/$(basename "$pdir")"
   fi
 done
-cp "$ROOT_DIR/plugins/registry.json" "$RESOURCES/plugins/registry.json"
+if [ -f "$ROOT_DIR/plugins/registry.json" ]; then
+  cp "$ROOT_DIR/plugins/registry.json" "$RESOURCES/plugins/registry.json"
+fi
 
 # Bundle libmpv.2.dylib + all transitive dependencies so MacLive.app is 100% self-contained
 if [ -f "/opt/homebrew/lib/libmpv.2.dylib" ]; then

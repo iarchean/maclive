@@ -54,7 +54,12 @@
       "manifestUrl": "https://maclive.archeanz.com/plugins/bilibili/manifest.json",
       "entryUrl": "https://maclive.archeanz.com/plugins/bilibili/index.js",
       "entrySha256": "7b0853b1d3c8d550bc312bb641c7ce49cdb78a0d896137158678b17f50d4de08",
-      "sizeBytes": 38271
+      "sizeBytes": 38271,
+      "badge": {
+        "text": "B",
+        "color": "#fb7299",
+        "colorEnd": "#e11d48"
+      }
     },
     {
       "id": "com.maclive.plugin.douyin",
@@ -169,7 +174,12 @@
       "manifestUrl": "https://maclive.archeanz.com/plugins/douyin/manifest.json",
       "entryUrl": "https://maclive.archeanz.com/plugins/douyin/index.js",
       "entrySha256": "8f4d01cf5d84763fb4558edf3877e24d57a211a6c286966152ff69cd85d2fad0",
-      "sizeBytes": 30647
+      "sizeBytes": 30647,
+      "badge": {
+        "text": "抖",
+        "color": "#0ea5e9",
+        "colorEnd": "#111827"
+      }
     },
     {
       "id": "com.maclive.plugin.youtube",
@@ -215,7 +225,12 @@
       "manifestUrl": "https://maclive.archeanz.com/plugins/youtube/manifest.json",
       "entryUrl": "https://maclive.archeanz.com/plugins/youtube/index.js",
       "entrySha256": "0cc042c8d7ece4caec9762943751a29dc055d2ec0a51f590df08c1e88e9a972d",
-      "sizeBytes": 24547
+      "sizeBytes": 24547,
+      "badge": {
+        "text": "YT",
+        "color": "#ef4444",
+        "colorEnd": "#b91c1c"
+      }
     },
     {
       "id": "com.maclive.plugin.twitch",
@@ -264,7 +279,12 @@
       "manifestUrl": "https://maclive.archeanz.com/plugins/twitch/manifest.json",
       "entryUrl": "https://maclive.archeanz.com/plugins/twitch/index.js",
       "entrySha256": "af0c31ff97bf75f3a9a7faf9c79e09fc7748faf91eb4c4b76158a0a1e01a01c1",
-      "sizeBytes": 18509
+      "sizeBytes": 18509,
+      "badge": {
+        "text": "Tw",
+        "color": "#9146ff",
+        "colorEnd": "#6d28d9"
+      }
     },
     {
       "id": "com.maclive.plugin.douyu",
@@ -314,7 +334,12 @@
       "manifestUrl": "https://maclive.archeanz.com/plugins/douyu/manifest.json",
       "entryUrl": "https://maclive.archeanz.com/plugins/douyu/index.js",
       "entrySha256": "c58d5d6b7b64989b0250fae7485a984f8c07a6fad0616dce6cd248093ec3604c",
-      "sizeBytes": 23543
+      "sizeBytes": 23543,
+      "badge": {
+        "text": "斗",
+        "color": "#f97316",
+        "colorEnd": "#ea580c"
+      }
     },
     {
       "id": "com.maclive.plugin.huya",
@@ -376,8 +401,13 @@
       ],
       "manifestUrl": "https://maclive.archeanz.com/plugins/huya/manifest.json",
       "entryUrl": "https://maclive.archeanz.com/plugins/huya/index.js",
-      "entrySha256": "0a1060dcaca032a6cb20958cead4846922b2c2b02df53e7ab2251b3894046d85",
-      "sizeBytes": 21248
+      "entrySha256": "cc4ce77d681d92a534599c869ccbc689fb6279ca06fe7090f6ba2d1e328535ee",
+      "sizeBytes": 21559,
+      "badge": {
+        "text": "虎",
+        "color": "#facc15",
+        "colorEnd": "#f59e0b"
+      }
     }
   ]
 }

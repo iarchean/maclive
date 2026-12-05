@@ -160,6 +160,12 @@ export interface PluginManifest {
     websocket?: string[];
   };
   capabilities?: string[];
+  /** Optional visual badge shown in the web Plugin Market (no web code edits needed). */
+  badge?: {
+    text?: string;
+    color: string;
+    colorEnd?: string;
+  };
   /** Declarative settings rendered automatically in MacLive's Plugin Detail page. */
   settingsSchema?: PluginSettingField[];
 }
