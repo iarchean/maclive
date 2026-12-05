@@ -1,0 +1,16 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
+/registry.json
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=60
+  Content-Type: application/json; charset=utf-8
+
+/plugins/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=300
+
+/sdk/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=3600

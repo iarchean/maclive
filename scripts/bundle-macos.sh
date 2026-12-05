@@ -4,8 +4,12 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 APP_NAME="MacLive"
 BUNDLE_ID="com.iarchean.maclive"
-VERSION="1.0.0"
+RAW_VERSION="${MACLIVE_VERSION:-1.0.0}"
+VERSION="${RAW_VERSION#v}"
 BUILD_PROFILE="${1:-release}"
+CARGO_OFFLINE="${CARGO_OFFLINE:---offline}"
+BUILD_DMG="${MACLIVE_BUILD_DMG:-0}"
+SIGN_IDENTITY="${MACOS_CODESIGN_IDENTITY:--}"
 
 if [ "$BUILD_PROFILE" = "debug" ]; then
   CARGO_FLAGS=""
@@ -15,9 +19,10 @@ else
   BIN_PATH="$ROOT_DIR/target/release/maclive-app"
 fi
 
-echo "==> Building MacLive ($BUILD_PROFILE)..."
+echo "==> Building MacLive v${VERSION} ($BUILD_PROFILE)..."
 cd "$ROOT_DIR"
-cargo build --offline -p maclive-app --bin maclive-app $CARGO_FLAGS
+# shellcheck disable=SC2086
+cargo build $CARGO_OFFLINE -p maclive-app --bin maclive-app $CARGO_FLAGS
 
 APP_DIR="$ROOT_DIR/dist/${APP_NAME}.app"
 CONTENTS="$APP_DIR/Contents"
@@ -49,10 +54,18 @@ for p in bilibili twitch youtube douyu douyin; do
 done
 cp "$ROOT_DIR/plugins/registry.json" "$RESOURCES/plugins/registry.json"
 
-# Bundle libmpv.2.dylib (prefer Homebrew, fallback to IINA.app)
+# Bundle libmpv.2.dylib + all transitive dependencies so MacLive.app is 100% self-contained
 if [ -f "/opt/homebrew/lib/libmpv.2.dylib" ]; then
-  echo "==> Bundling libmpv from Homebrew..."
+  echo "==> Bundling self-contained libmpv from Homebrew..."
   cp -L "/opt/homebrew/lib/libmpv.2.dylib" "$FRAMEWORKS/libmpv.2.dylib"
+  chmod u+w "$FRAMEWORKS/libmpv.2.dylib"
+  if command -v dylibbundler >/dev/null 2>&1; then
+    dylibbundler -od -b \
+      -x "$FRAMEWORKS/libmpv.2.dylib" \
+      -d "$FRAMEWORKS" \
+      -p "@executable_path/../Frameworks/"
+  fi
+  install_name_tool -id "@executable_path/../Frameworks/libmpv.2.dylib" "$FRAMEWORKS/libmpv.2.dylib" || true
 elif [ -d "/Applications/IINA.app/Contents/Frameworks" ] && [ -f "/Applications/IINA.app/Contents/Frameworks/libmpv.2.dylib" ]; then
   echo "==> Bundling libmpv & runtime dylibs from IINA.app..."
   cp -R /Applications/IINA.app/Contents/Frameworks/*.dylib "$FRAMEWORKS/"
@@ -81,7 +94,7 @@ cat > "$CONTENTS/Info.plist" <<EOF
   <key>CFBundleShortVersionString</key>
   <string>${VERSION}</string>
   <key>CFBundleVersion</key>
-  <string>1</string>
+  <string>${VERSION}</string>
   <key>LSMinimumSystemVersion</key>
   <string>13.0</string>
   <key>NSHighResolutionCapable</key>
@@ -106,10 +119,40 @@ cat > "$CONTENTS/Info.plist" <<EOF
 </plist>
 EOF
 
-# Ad-hoc sign so macOS Gatekeeper allows local launch cleanly
+# Sign Frameworks dylibs individually first, then deep-sign the .app bundle
 if command -v codesign >/dev/null 2>&1; then
-  echo "==> Ad-hoc signing $APP_DIR..."
-  codesign --force --deep --sign - "$APP_DIR" || true
+  echo "==> Signing $APP_DIR (identity: ${SIGN_IDENTITY})..."
+  for dylib in "$FRAMEWORKS"/*.dylib; do
+    [ -f "$dylib" ] || continue
+    chmod u+w "$dylib" || true
+    codesign --force --sign "$SIGN_IDENTITY" "$dylib" || true
+  done
+  codesign --force --deep --sign "$SIGN_IDENTITY" "$APP_DIR" || true
 fi
 
-echo "==> Done! App bundle created at: $APP_DIR"
+echo "==> App bundle created at: $APP_DIR"
+
+if [ "$BUILD_DMG" = "1" ]; then
+  ARCH="$(uname -m)"
+  DMG_NAME="${APP_NAME}-${VERSION}-${ARCH}.dmg"
+  DMG_PATH="$ROOT_DIR/dist/${DMG_NAME}"
+  STAGE_DIR="$ROOT_DIR/dist/.dmg-stage"
+  rm -rf "$STAGE_DIR" "$DMG_PATH" "${DMG_PATH}.sha256"
+  mkdir -p "$STAGE_DIR"
+  cp -R "$APP_DIR" "$STAGE_DIR/${APP_NAME}.app"
+  ln -s /Applications "$STAGE_DIR/Applications"
+
+  echo "==> Packaging DMG: $DMG_PATH..."
+  hdiutil create \
+    -volname "${APP_NAME} ${VERSION}" \
+    -srcfolder "$STAGE_DIR" \
+    -ov \
+    -format UDZO \
+    -imagekey zlib-level=9 \
+    "$DMG_PATH"
+  rm -rf "$STAGE_DIR"
+
+  (cd "$ROOT_DIR/dist" && shasum -a 256 "$DMG_NAME" > "${DMG_NAME}.sha256")
+  echo "==> DMG ready: $DMG_PATH"
+  cat "${DMG_PATH}.sha256"
+fi

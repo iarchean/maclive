@@ -121,7 +121,17 @@ fn main() -> Result<()> {
 
         let settings_backend = backend.clone();
         let launcher_backend = backend.clone();
-        cx.on_action(|_: &QuitApp, cx| cx.quit());
+        let quit_backend = backend.clone();
+        let quit_hook_backend = backend.clone();
+        cx.on_app_quit(move |_| {
+            quit_hook_backend.mark_quitting();
+            async {}
+        })
+        .detach();
+        cx.on_action(move |_: &QuitApp, cx| {
+            quit_backend.mark_quitting();
+            cx.quit();
+        });
         cx.on_action(move |_: &OpenSettings, cx| {
             open_settings_window(settings_backend.clone(), cx);
         });

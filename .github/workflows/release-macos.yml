@@ -1,0 +1,88 @@
+name: Release macOS DMG (Apple Silicon)
+
+on:
+  push:
+    tags:
+      - "v*"
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Build version label (e.g. 0.1.0)"
+        required: false
+        default: "0.1.0-ci"
+
+permissions:
+  contents: write
+
+jobs:
+  build-macos-dmg:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Determine release version
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "release" ]; then
+            TAG="${{ github.event.release.tag_name }}"
+          elif [[ "${{ github.ref }}" == refs/tags/* ]]; then
+            TAG="${GITHUB_REF#refs/tags/}"
+          else
+            TAG="v${{ github.event.inputs.version || '0.1.0-ci' }}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install libmpv & dylibbundler via Homebrew
+        run: brew install mpv dylibbundler
+
+      - name: Validate plugins & sync registry.json
+        run: python3 scripts/build-web.py
+
+      - name: Run workspace unit tests
+        run: cargo test --workspace
+
+      - name: Build self-contained MacLive.app & DMG
+        env:
+          CARGO_OFFLINE: ""
+          MACLIVE_VERSION: ${{ steps.meta.outputs.version }}
+          MACLIVE_BUILD_DMG: "1"
+        run: |
+          chmod +x scripts/bundle-macos.sh
+          ./scripts/bundle-macos.sh release
+
+      - name: Verify no stray Homebrew dylib links remain in libmpv
+        run: |
+          echo "==> Checking libmpv dependencies:"
+          otool -L dist/MacLive.app/Contents/Frameworks/libmpv.2.dylib
+          if otool -L dist/MacLive.app/Contents/Frameworks/libmpv.2.dylib | grep -q "/opt/homebrew"; then
+            echo "ERROR: libmpv.2.dylib still references /opt/homebrew!"
+            exit 1
+          fi
+
+      - name: Upload DMG workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MacLive-${{ steps.meta.outputs.version }}-arm64-dmg
+          path: |
+            dist/MacLive-*.dmg
+            dist/MacLive-*.dmg.sha256
+
+      - name: Publish DMG to GitHub Release
+        if: github.event_name == 'release' || startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          generate_release_notes: true
+          files: |
+            dist/MacLive-*.dmg
+            dist/MacLive-*.dmg.sha256

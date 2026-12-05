@@ -16,7 +16,7 @@ use parking_lot::Mutex;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use tokio::sync::mpsc;
 
 #[derive(Debug, Clone)]
@@ -40,6 +40,9 @@ pub struct AppBackend {
     pub cached_registry: Arc<Mutex<Option<PluginRegistryIndex>>>,
     next_window_id: Arc<AtomicU64>,
     plugin_generation: Arc<AtomicU64>,
+    open_player_windows: Arc<AtomicUsize>,
+    open_launcher_windows: Arc<AtomicUsize>,
+    is_quitting: Arc<AtomicBool>,
 }
 
 impl AppBackend {
@@ -76,7 +79,48 @@ impl AppBackend {
             cached_registry,
             next_window_id: Arc::new(AtomicU64::new(1)),
             plugin_generation: Arc::new(AtomicU64::new(0)),
+            open_player_windows: Arc::new(AtomicUsize::new(0)),
+            open_launcher_windows: Arc::new(AtomicUsize::new(0)),
+            is_quitting: Arc::new(AtomicBool::new(false)),
         })
+    }
+
+    pub fn inc_player_windows(&self) {
+        self.open_player_windows.fetch_add(1, Ordering::AcqRel);
+    }
+
+    pub fn dec_player_windows(&self) -> usize {
+        self.open_player_windows
+            .try_update(Ordering::AcqRel, Ordering::Acquire, |n| Some(n.saturating_sub(1)))
+            .map(|prev| prev.saturating_sub(1))
+            .unwrap_or(0)
+    }
+
+    pub fn player_window_count(&self) -> usize {
+        self.open_player_windows.load(Ordering::Acquire)
+    }
+
+    pub fn inc_launcher_windows(&self) {
+        self.open_launcher_windows.fetch_add(1, Ordering::AcqRel);
+    }
+
+    pub fn dec_launcher_windows(&self) -> usize {
+        self.open_launcher_windows
+            .try_update(Ordering::AcqRel, Ordering::Acquire, |n| Some(n.saturating_sub(1)))
+            .map(|prev| prev.saturating_sub(1))
+            .unwrap_or(0)
+    }
+
+    pub fn launcher_window_count(&self) -> usize {
+        self.open_launcher_windows.load(Ordering::Acquire)
+    }
+
+    pub fn mark_quitting(&self) {
+        self.is_quitting.store(true, Ordering::Release);
+    }
+
+    pub fn is_quitting(&self) -> bool {
+        self.is_quitting.load(Ordering::Acquire)
     }
 
     pub fn plugin_generation(&self) -> u64 {

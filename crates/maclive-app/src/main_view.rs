@@ -325,6 +325,37 @@ impl MainAppView {
         let focus_handle = cx.focus_handle();
         focus_handle.focus(window);
 
+        match mode {
+            WindowMode::Player => backend.inc_player_windows(),
+            WindowMode::Launcher => backend.inc_launcher_windows(),
+            WindowMode::Settings => {}
+        }
+
+        cx.on_release(|this: &mut Self, cx: &mut gpui::App| match this.mode {
+            WindowMode::Player => {
+                let remaining = this.backend.dec_player_windows();
+                if remaining == 0
+                    && this.backend.launcher_window_count() == 0
+                    && !this.backend.is_quitting()
+                {
+                    let b = this.backend.clone();
+                    cx.defer(move |cx| {
+                        if !b.is_quitting()
+                            && b.player_window_count() == 0
+                            && b.launcher_window_count() == 0
+                        {
+                            crate::open_launcher_window(b, cx);
+                        }
+                    });
+                }
+            }
+            WindowMode::Launcher => {
+                this.backend.dec_launcher_windows();
+            }
+            WindowMode::Settings => {}
+        })
+        .detach();
+
         let settings = backend.settings_snapshot();
         let danmaku_session_key = backend.next_popout_session_key();
         let player = if mode == WindowMode::Player {
