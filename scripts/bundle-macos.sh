@@ -57,14 +57,17 @@ cp "$ROOT_DIR/plugins/registry.json" "$RESOURCES/plugins/registry.json"
 # Bundle libmpv.2.dylib + all transitive dependencies so MacLive.app is 100% self-contained
 if [ -f "/opt/homebrew/lib/libmpv.2.dylib" ]; then
   echo "==> Bundling self-contained libmpv from Homebrew..."
-  cp -L "/opt/homebrew/lib/libmpv.2.dylib" "$FRAMEWORKS/libmpv.2.dylib"
-  chmod u+w "$FRAMEWORKS/libmpv.2.dylib"
+  TMP_MPV="$ROOT_DIR/dist/.libmpv.2.dylib"
+  cp -L "/opt/homebrew/lib/libmpv.2.dylib" "$TMP_MPV"
+  chmod u+w "$TMP_MPV"
   if command -v dylibbundler >/dev/null 2>&1; then
+    # Note: `-od` recreates the destination dir, so stage libmpv outside `$FRAMEWORKS` first.
     dylibbundler -od -b \
-      -x "$FRAMEWORKS/libmpv.2.dylib" \
+      -x "$TMP_MPV" \
       -d "$FRAMEWORKS" \
       -p "@executable_path/../Frameworks/"
   fi
+  mv "$TMP_MPV" "$FRAMEWORKS/libmpv.2.dylib"
   install_name_tool -id "@executable_path/../Frameworks/libmpv.2.dylib" "$FRAMEWORKS/libmpv.2.dylib" || true
 elif [ -d "/Applications/IINA.app/Contents/Frameworks" ] && [ -f "/Applications/IINA.app/Contents/Frameworks/libmpv.2.dylib" ]; then
   echo "==> Bundling libmpv & runtime dylibs from IINA.app..."
