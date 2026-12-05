@@ -142,29 +142,32 @@ impl StreamProxy {
 async fn handle_stream(
     State(state): State<ProxyState>,
     AxumPath(id): AxumPath<u64>,
+    method: axum::http::Method,
     req_headers: HeaderMap,
 ) -> Response {
     let Some(entry) = state.entries.read().get(&id).cloned() else {
         return StatusCode::NOT_FOUND.into_response();
     };
-    proxy_upstream(id, &entry, &entry.target_url, &req_headers).await
+    proxy_upstream(id, &entry, method, &entry.target_url, &req_headers).await
 }
 
 async fn handle_segment(
     State(state): State<ProxyState>,
     AxumPath(id): AxumPath<u64>,
+    method: axum::http::Method,
     Query(q): Query<SegmentQuery>,
     req_headers: HeaderMap,
 ) -> Response {
     let Some(entry) = state.entries.read().get(&id).cloned() else {
         return StatusCode::NOT_FOUND.into_response();
     };
-    proxy_upstream(id, &entry, &q.u, &req_headers).await
+    proxy_upstream(id, &entry, method, &q.u, &req_headers).await
 }
 
 async fn handle_seg_by_id(
     State(state): State<ProxyState>,
     AxumPath((id, seg_id)): AxumPath<(u64, u64)>,
+    method: axum::http::Method,
     req_headers: HeaderMap,
 ) -> Response {
     let Some(entry) = state.entries.read().get(&id).cloned() else {
@@ -173,16 +176,22 @@ async fn handle_seg_by_id(
     let Some(target_url) = entry.segments.read().resolve(seg_id) else {
         return StatusCode::NOT_FOUND.into_response();
     };
-    proxy_upstream(id, &entry, &target_url, &req_headers).await
+    proxy_upstream(id, &entry, method, &target_url, &req_headers).await
 }
 
 async fn proxy_upstream(
     id: u64,
     entry: &StreamEntry,
+    method: axum::http::Method,
     upstream_url: &str,
     incoming_headers: &HeaderMap,
 ) -> Response {
-    let mut req = entry.client.get(upstream_url);
+    let req_method = if method == axum::http::Method::HEAD {
+        reqwest::Method::HEAD
+    } else {
+        reqwest::Method::GET
+    };
+    let mut req = entry.client.request(req_method.clone(), upstream_url);
     for (k, v) in &entry.headers {
         req = req.header(k, v);
     }
@@ -211,7 +220,8 @@ async fn proxy_upstream(
     // IMPORTANT: Never use `.contains(".m3u8")` because YouTube Live `.ts` segment URLs include
     // `/playlist/index.m3u8/sq/0/.../file/seg.ts` in the middle of the path!
     let final_url = resp.url().clone();
-    let is_m3u8 = is_hls_playlist(&content_type, upstream_url, &final_url);
+    let is_m3u8 = req_method != reqwest::Method::HEAD
+        && is_hls_playlist(&content_type, upstream_url, &final_url);
     if is_m3u8 {
         if let Ok(text) = resp.text().await {
             let trimmed_text = trim_huge_live_dvr_playlist(&text, LIVE_DVR_KEEP_SEGMENTS);

@@ -397,12 +397,13 @@ impl MpvPlayer {
     pub fn load_url_with_audio(&self, url: &str, audio_url: Option<&str>) -> Result<()> {
         info!(url = %url, has_audio = audio_url.is_some(), "mpv loadfile");
         *self.stream_origin_secs.lock() = None;
-        let _ = set_property(
-            &self.api,
-            self.handle,
-            "audio-files",
-            audio_url.unwrap_or(""),
-        );
+        // IMPORTANT: Never use `set_property("audio-files", url)` because mpv splits string
+        // path-list properties on `:` on macOS/Unix (corrupting `http://127.0.0.1:PORT/...`).
+        // `change-list` passes each URL as an atomic list element without delimiter splitting.
+        let _ = self.command(&["change-list", "audio-files", "clr", ""]);
+        if let Some(audio) = audio_url.filter(|u| !u.trim().is_empty()) {
+            let _ = self.command(&["change-list", "audio-files", "append", audio]);
+        }
         self.command(&["loadfile", url, "replace"])
     }
 
@@ -973,5 +974,90 @@ mod tests {
         // Mid-gray background -> never gray-on-gray!
         let on_gray = compute_adaptive_inverted_rgb(128.0, 128.0, 128.0);
         assert!((luma(on_gray) - 128.0).abs() >= 90.0);
+    }
+
+    #[tokio::test]
+    #[ignore]
+    async fn live_diag_bilibili_4k_playback() {
+        let cookie = maclive_macos::load_cookie("bilibili.com").unwrap_or_default();
+        let ua = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
+        let client = reqwest::Client::builder().user_agent(ua).build().unwrap();
+        let view: serde_json::Value = client
+            .get("https://api.bilibili.com/x/web-interface/view?bvid=BV1R1e4zKEh1")
+            .header("Referer", "https://www.bilibili.com/")
+            .header("Cookie", &cookie)
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        let cid = view["data"]["cid"].as_u64().unwrap();
+        let play: serde_json::Value = client
+            .get(format!("https://api.bilibili.com/x/player/playurl?bvid=BV1R1e4zKEh1&cid={cid}&qn=120&fnval=4048&fourk=1"))
+            .header("Referer", "https://www.bilibili.com/")
+            .header("Cookie", &cookie)
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        let videos = play["data"]["dash"]["video"].as_array().unwrap();
+        let audios = play["data"]["dash"]["audio"].as_array().unwrap();
+        let audio_url = audios[0]["baseUrl"].as_str().unwrap().to_string();
+
+        let proxy = proxy::StreamProxy::start().await.unwrap();
+        let mut hdrs = std::collections::HashMap::new();
+        hdrs.insert("Referer".into(), "https://www.bilibili.com/video/BV1R1e4zKEh1".into());
+        hdrs.insert("Origin".into(), "https://www.bilibili.com".into());
+        hdrs.insert("User-Agent".into(), ua.into());
+        if !cookie.is_empty() {
+            hdrs.insert("Cookie".into(), cookie.clone());
+        }
+
+        let player = MpvPlayer::new(1280, 720).unwrap();
+        let _ = set_property(&player.api, player.handle, "ao", "null");
+
+        for (label, target_id, target_codec) in [
+            ("4K AVC (120/7)", 120u64, 7u64),
+            ("4K HEVC (120/12)", 120u64, 12u64),
+            ("4K HDR HEVC (125/12)", 125u64, 12u64),
+        ] {
+            let Some(v) = videos.iter().find(|v| {
+                v["id"].as_u64() == Some(target_id) && v["codecid"].as_u64() == Some(target_codec)
+            }) else {
+                println!("SKIP {label}: not found");
+                continue;
+            };
+            let v_url = v["baseUrl"].as_str().unwrap().to_string();
+            let pv = proxy
+                .register_stream(v_url, hdrs.clone(), &maclive_core::ProxyPolicy::InheritSystem)
+                .unwrap();
+            let pa = proxy
+                .register_stream(audio_url.clone(), hdrs.clone(), &maclive_core::ProxyPolicy::InheritSystem)
+                .unwrap();
+            let f0 = player.frame_count();
+            player.load_url_with_audio(&pv, Some(&pa)).unwrap();
+            tokio::time::sleep(Duration::from_secs(4)).await;
+            let f1 = player.frame_count();
+            let dims = player.video_dimensions();
+            let tl = player.playback_timeline();
+            let aid = get_property_f64(&player.api, player.handle, "aid");
+            let vid = get_property_f64(&player.api, player.handle, "vid");
+            let drops = get_property_f64(&player.api, player.handle, "frame-drop-count");
+            let fps = get_property_f64(&player.api, player.handle, "estimated-vf-fps");
+            println!(
+                "RESULT {label}: frames={} dims={:?} tl={:?} vid={:?} aid={:?} fps={:?} drops={:?}",
+                f1.saturating_sub(f0),
+                dims,
+                tl,
+                vid,
+                aid,
+                fps,
+                drops
+            );
+        }
     }
 }

@@ -2804,7 +2804,10 @@ impl MainAppView {
         self.danmaku.set_viewport(stage_w, stage_h);
         let is_fullscreen = window.is_fullscreen();
         if let Some(p) = &self.player {
-            p.set_render_size((stage_w as usize).max(640), (stage_h as usize).max(360));
+            let scale = window.scale_factor().clamp(1.0, 2.0);
+            let phys_w = ((stage_w * scale).round() as usize).clamp(640, 3840);
+            let phys_h = ((stage_h * scale).round() as usize).clamp(360, 2160);
+            p.set_render_size(phys_w, phys_h);
             if window.is_window_active() && !is_fullscreen {
                 let desired = p
                     .video_dimensions()

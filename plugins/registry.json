@@ -8,7 +8,7 @@
       "slug": "bilibili",
       "name": "哔哩哔哩直播",
       "author": "MacLive",
-      "version": "0.4.0",
+      "version": "0.4.1",
       "apiVersion": 1,
       "description": "高清/原画直播流、B站视频点播、WBI 弹幕、表情与扫码登录",
       "domains": [
@@ -53,8 +53,8 @@
       "settingsSchema": [],
       "manifestUrl": "https://maclive.archeanz.com/plugins/bilibili/manifest.json",
       "entryUrl": "https://maclive.archeanz.com/plugins/bilibili/index.js",
-      "entrySha256": "bfb85107ee80059fa171d36dda78887ee710fdb6d54113e787fae54acdcaca35",
-      "sizeBytes": 37788
+      "entrySha256": "7b0853b1d3c8d550bc312bb641c7ce49cdb78a0d896137158678b17f50d4de08",
+      "sizeBytes": 38271
     },
     {
       "id": "com.maclive.plugin.douyin",
