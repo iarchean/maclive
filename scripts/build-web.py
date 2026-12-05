@@ -24,7 +24,7 @@ WEB_PUBLIC = ROOT / "web" / "public"
 WEB_DIST = ROOT / "web" / "dist"
 
 # Canonical display ordering for official plugins; community plugins sort alphabetically after.
-OFFICIAL_ORDER = ["bilibili", "douyin", "youtube", "twitch", "douyu"]
+OFFICIAL_ORDER = ["bilibili", "douyin", "youtube", "twitch", "douyu", "huya"]
 
 
 def validate_manifest(slug: str, manifest: dict) -> list[str]:

@@ -1181,6 +1181,14 @@ mod tests {
         assert_eq!(douyu.match_input("https://www.douyu.com/topic/lpl?rid=288016").await.unwrap(), Some("288016".into()));
         assert_eq!(douyu.match_input("douyu:6657").await.unwrap(), Some("6657".into()));
 
+        let huya = LoadedPlugin::load_from_dir(root.join("huya"), &ProxyPolicy::Direct, HashMap::new())
+            .await
+            .expect("huya plugin must load");
+        assert_eq!(huya.match_input("https://www.huya.com/10188").await.unwrap(), Some("10188".into()));
+        assert_eq!(huya.match_input("https://m.huya.com/lpl?from=share").await.unwrap(), Some("lpl".into()));
+        assert_eq!(huya.match_input("huya:660000").await.unwrap(), Some("660000".into()));
+        assert_eq!(huya.match_input("https://www.huya.com/g/lol").await.unwrap(), None);
+
         let douyin = LoadedPlugin::load_from_dir(root.join("douyin"), &ProxyPolicy::Direct, HashMap::new())
             .await
             .expect("douyin plugin must load");

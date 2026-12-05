@@ -47,7 +47,7 @@ if [ -f "$ROOT_DIR/tools/maclive-vision/main.swift" ] && command -v swiftc >/dev
 fi
 
 # Copy built-in official plugins
-for p in bilibili twitch youtube douyu douyin; do
+for p in bilibili twitch youtube douyu douyin huya; do
   if [ -d "$ROOT_DIR/plugins/$p" ]; then
     cp -R "$ROOT_DIR/plugins/$p" "$RESOURCES/plugins/$p"
   fi

@@ -1,0 +1,59 @@
+{
+  "id": "com.maclive.plugin.huya",
+  "name": "虎牙直播",
+  "author": "MacLive",
+  "description": "蓝光/原画多线路 FLV、HEVC 档位、自签防盗链与 Tars 实时弹幕",
+  "version": "0.1.0",
+  "apiVersion": 1,
+  "entry": "index.js",
+  "domains": [
+    "huya.com",
+    "www.huya.com",
+    "m.huya.com"
+  ],
+  "urlPatterns": [
+    "*://www.huya.com/*",
+    "*://huya.com/*",
+    "*://m.huya.com/*"
+  ],
+  "permissions": {
+    "network": [
+      "www.huya.com",
+      "m.huya.com",
+      "mp.huya.com",
+      "*.huya.com",
+      "*.msstatic.com"
+    ],
+    "cookies": [
+      "huya.com"
+    ],
+    "websocket": [
+      "cdnws.api.huya.com"
+    ]
+  },
+  "capabilities": [
+    "room",
+    "stream",
+    "danmaku",
+    "hot_rooms"
+  ],
+  "settingsSchema": [
+    {
+      "key": "prefer_codec",
+      "label": "优先编码",
+      "kind": "select",
+      "defaultValue": "avc",
+      "description": "HEVC 同码率画质更好（Apple Silicon 硬解），仅对支持 HEVC 的档位生效",
+      "options": [
+        {
+          "value": "avc",
+          "label": "H.264"
+        },
+        {
+          "value": "hevc",
+          "label": "HEVC"
+        }
+      ]
+    }
+  ]
+}

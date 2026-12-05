@@ -78,7 +78,8 @@ maclive/
 │   ├── bilibili/                   # 哔哩哔哩直播插件
 │   ├── twitch/                     # Twitch 直播插件（含 7TV/BTTV/FFZ 表情）
 │   ├── youtube/                    # YouTube Live 插件
-│   └── douyu/                      # 斗鱼直播插件
+│   ├── douyu/                      # 斗鱼直播插件
+│   └── huya/                       # 虎牙直播插件
 └── scripts/
     └── bundle-macos.sh             # 打包 .app、收集并修正 libmpv.dylib @rpath
 ```

@@ -18,6 +18,7 @@
     youtube: { bg: "linear-gradient(135deg, #ef4444, #b91c1c)", text: "YT" },
     twitch: { bg: "linear-gradient(135deg, #9146ff, #6d28d9)", text: "Tw" },
     douyu: { bg: "linear-gradient(135deg, #f97316, #ea580c)", text: "斗" },
+    huya: { bg: "linear-gradient(135deg, #facc15, #f59e0b)", text: "虎" },
   };
 
   let allPlugins = [];

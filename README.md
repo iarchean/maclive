@@ -11,6 +11,7 @@
   - **Twitch** (`plugins/twitch`)：GQL + Usher 全档位 HLS、7TV/BTTV/FFZ 与原生动态表情、IRC WebSocket 实时聊天与发送
   - **YouTube Live** (`plugins/youtube`)：HLS 多档位、Innertube 实时聊天轮询、SuperChat 高亮与表情
   - **斗鱼** (`plugins/douyu`)：QuickJS 直接执行动态 `ub98484234` 签名、多 CDN 线路切换与 STT 二进制弹幕
+  - **虎牙** (`plugins/huya`)：自签 `wsSecret` 防盗链、蓝光/原画多 CDN 线路、HEVC 档位与 Tars WebSocket 弹幕
 - **原生低功耗播放与多画体验**：
   - `libmpv` + Apple Silicon `VideoToolbox` 硬解 -> NV12 IOSurface `CVPixelBuffer` -> GPUI Metal 合成
   - **本地 `StreamProxy`**：自动注入 Referer/Cookie、按插件独立代理分流（跟随 macOS 系统代理 / 直连 / 自定义代理）

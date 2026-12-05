@@ -315,6 +315,69 @@
       "entryUrl": "https://maclive.archeanz.com/plugins/douyu/index.js",
       "entrySha256": "c58d5d6b7b64989b0250fae7485a984f8c07a6fad0616dce6cd248093ec3604c",
       "sizeBytes": 23543
+    },
+    {
+      "id": "com.maclive.plugin.huya",
+      "slug": "huya",
+      "name": "虎牙直播",
+      "author": "MacLive",
+      "version": "0.1.0",
+      "apiVersion": 1,
+      "description": "蓝光/原画多线路 FLV、HEVC 档位、自签防盗链与 Tars 实时弹幕",
+      "domains": [
+        "huya.com",
+        "www.huya.com",
+        "m.huya.com"
+      ],
+      "urlPatterns": [
+        "*://www.huya.com/*",
+        "*://huya.com/*",
+        "*://m.huya.com/*"
+      ],
+      "capabilities": [
+        "room",
+        "stream",
+        "danmaku",
+        "hot_rooms"
+      ],
+      "permissions": {
+        "network": [
+          "www.huya.com",
+          "m.huya.com",
+          "mp.huya.com",
+          "*.huya.com",
+          "*.msstatic.com"
+        ],
+        "cookies": [
+          "huya.com"
+        ],
+        "websocket": [
+          "cdnws.api.huya.com"
+        ]
+      },
+      "settingsSchema": [
+        {
+          "key": "prefer_codec",
+          "label": "优先编码",
+          "kind": "select",
+          "defaultValue": "avc",
+          "description": "HEVC 同码率画质更好（Apple Silicon 硬解），仅对支持 HEVC 的档位生效",
+          "options": [
+            {
+              "value": "avc",
+              "label": "H.264"
+            },
+            {
+              "value": "hevc",
+              "label": "HEVC"
+            }
+          ]
+        }
+      ],
+      "manifestUrl": "https://maclive.archeanz.com/plugins/huya/manifest.json",
+      "entryUrl": "https://maclive.archeanz.com/plugins/huya/index.js",
+      "entrySha256": "0a1060dcaca032a6cb20958cead4846922b2c2b02df53e7ab2251b3894046d85",
+      "sizeBytes": 21248
     }
   ]
 }

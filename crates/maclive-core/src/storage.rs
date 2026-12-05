@@ -553,6 +553,10 @@ fn infer_platform_and_room(raw_url: &str) -> Option<(String, String)> {
         let rid = segs.last()?.to_string();
         return Some(("douyu".into(), rid));
     }
+    if host.contains("huya.com") {
+        let rid = segs.first()?.to_string();
+        return Some(("huya".into(), rid));
+    }
     if host.contains("douyin.com") {
         if let Some(rid) = segs.last() {
             if !rid.is_empty() && rid.chars().all(|c| c.is_ascii_digit()) {
