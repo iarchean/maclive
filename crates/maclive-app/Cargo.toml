@@ -1,0 +1,20 @@
+[package]
+name = "maclive-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+dirs.workspace = true
+gpui.workspace = true
+maclive-core.workspace = true
+maclive-danmaku.workspace = true
+maclive-macos.workspace = true
+maclive-player.workspace = true
+maclive-plugin.workspace = true
+parking_lot.workspace = true
+qrcode.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true

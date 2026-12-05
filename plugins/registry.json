@@ -1,0 +1,320 @@
+{
+  "name": "MacLive Official Plugin Registry",
+  "baseUrl": "https://maclive.archeanz.com",
+  "updatedAt": "2026-12-05",
+  "plugins": [
+    {
+      "id": "com.maclive.plugin.bilibili",
+      "slug": "bilibili",
+      "name": "哔哩哔哩直播",
+      "author": "MacLive",
+      "version": "0.4.0",
+      "apiVersion": 1,
+      "description": "高清/原画直播流、B站视频点播、WBI 弹幕、表情与扫码登录",
+      "domains": [
+        "live.bilibili.com",
+        "www.bilibili.com",
+        "bilibili.com",
+        "b23.tv"
+      ],
+      "urlPatterns": [
+        "*://live.bilibili.com/*",
+        "*://*.bilibili.com/*",
+        "*://b23.tv/*"
+      ],
+      "capabilities": [
+        "room",
+        "stream",
+        "danmaku",
+        "emotes",
+        "login_qr",
+        "send_message",
+        "hot_rooms"
+      ],
+      "permissions": {
+        "network": [
+          "api.live.bilibili.com",
+          "api.bilibili.com",
+          "passport.bilibili.com",
+          "live.bilibili.com",
+          "www.bilibili.com",
+          "m.bilibili.com",
+          "b23.tv",
+          "*.bilivideo.com",
+          "*.akamaized.net"
+        ],
+        "cookies": [
+          "bilibili.com"
+        ],
+        "websocket": [
+          "*.chat.bilibili.com"
+        ]
+      },
+      "settingsSchema": [],
+      "manifestUrl": "https://maclive.archeanz.com/plugins/bilibili/manifest.json",
+      "entryUrl": "https://maclive.archeanz.com/plugins/bilibili/index.js",
+      "entrySha256": "bfb85107ee80059fa171d36dda78887ee710fdb6d54113e787fae54acdcaca35",
+      "sizeBytes": 37788
+    },
+    {
+      "id": "com.maclive.plugin.douyin",
+      "slug": "douyin",
+      "name": "抖音 / TikTok",
+      "author": "MacLive",
+      "version": "0.2.0",
+      "apiVersion": 1,
+      "description": "抖音 & TikTok 直播原画流、短视频直播、短链解析与双平台热门推荐切换",
+      "domains": [
+        "live.douyin.com",
+        "douyin.com",
+        "v.douyin.com",
+        "iesdouyin.com",
+        "tiktok.com",
+        "vm.tiktok.com",
+        "vt.tiktok.com"
+      ],
+      "urlPatterns": [
+        "*://live.douyin.com/*",
+        "*://v.douyin.com/*",
+        "*://*.douyin.com/*",
+        "*://*.iesdouyin.com/*",
+        "*://*.tiktok.com/*"
+      ],
+      "capabilities": [
+        "room",
+        "stream",
+        "hot_rooms"
+      ],
+      "permissions": {
+        "network": [
+          "live.douyin.com",
+          "www.douyin.com",
+          "v.douyin.com",
+          "*.douyin.com",
+          "www.iesdouyin.com",
+          "*.iesdouyin.com",
+          "webcast.amemv.com",
+          "*.amemv.com",
+          "*.douyincdn.com",
+          "*.douyinliving.com",
+          "*.douyinpic.com",
+          "www.tiktok.com",
+          "m.tiktok.com",
+          "vm.tiktok.com",
+          "vt.tiktok.com",
+          "webcast.tiktok.com",
+          "*.tiktok.com",
+          "*.tiktokcdn.com",
+          "*.tiktokcdn-us.com",
+          "*.tiktokv.com",
+          "www.tikwm.com",
+          "*.tikwm.com",
+          "*.byteoversea.com",
+          "*.bytedance.com"
+        ],
+        "cookies": [
+          "douyin.com",
+          "tiktok.com"
+        ],
+        "websocket": []
+      },
+      "settingsSchema": [
+        {
+          "key": "region_mode",
+          "label": "热门内容源",
+          "kind": "select",
+          "defaultValue": "douyin",
+          "description": "切换下方推荐列表：抖音直播、TikTok 热门或双平台混排",
+          "options": [
+            {
+              "value": "douyin",
+              "label": "抖音"
+            },
+            {
+              "value": "tiktok",
+              "label": "TikTok"
+            },
+            {
+              "value": "both",
+              "label": "全部"
+            }
+          ]
+        },
+        {
+          "key": "tiktok_region",
+          "label": "TikTok 地区",
+          "kind": "select",
+          "defaultValue": "US",
+          "description": "切换 TikTok 热门推荐内容地区",
+          "options": [
+            {
+              "value": "US",
+              "label": "美国"
+            },
+            {
+              "value": "JP",
+              "label": "日本"
+            },
+            {
+              "value": "GB",
+              "label": "英国"
+            },
+            {
+              "value": "KR",
+              "label": "韩国"
+            }
+          ]
+        }
+      ],
+      "manifestUrl": "https://maclive.archeanz.com/plugins/douyin/manifest.json",
+      "entryUrl": "https://maclive.archeanz.com/plugins/douyin/index.js",
+      "entrySha256": "8f4d01cf5d84763fb4558edf3877e24d57a211a6c286966152ff69cd85d2fad0",
+      "sizeBytes": 30647
+    },
+    {
+      "id": "com.maclive.plugin.youtube",
+      "slug": "youtube",
+      "name": "YouTube Live",
+      "author": "MacLive",
+      "version": "0.1.0",
+      "apiVersion": 1,
+      "description": "YouTube Live HLS 多档位、Innertube 实时弹幕与表情",
+      "domains": [
+        "youtube.com",
+        "www.youtube.com",
+        "m.youtube.com",
+        "youtu.be"
+      ],
+      "urlPatterns": [
+        "*://www.youtube.com/*",
+        "*://youtube.com/*",
+        "*://youtu.be/*"
+      ],
+      "capabilities": [
+        "room",
+        "stream",
+        "danmaku",
+        "hot_rooms"
+      ],
+      "permissions": {
+        "network": [
+          "www.youtube.com",
+          "m.youtube.com",
+          "youtube.com",
+          "youtu.be",
+          "*.googlevideo.com",
+          "yt3.ggpht.com",
+          "yt3.googleusercontent.com"
+        ],
+        "cookies": [
+          "youtube.com"
+        ],
+        "websocket": []
+      },
+      "settingsSchema": [],
+      "manifestUrl": "https://maclive.archeanz.com/plugins/youtube/manifest.json",
+      "entryUrl": "https://maclive.archeanz.com/plugins/youtube/index.js",
+      "entrySha256": "0cc042c8d7ece4caec9762943751a29dc055d2ec0a51f590df08c1e88e9a972d",
+      "sizeBytes": 24547
+    },
+    {
+      "id": "com.maclive.plugin.twitch",
+      "slug": "twitch",
+      "name": "Twitch",
+      "author": "MacLive",
+      "version": "0.2.0",
+      "apiVersion": 1,
+      "description": "GQL + Usher 全档位 HLS、7TV/BTTV/FFZ/原生表情与 IRC 弹幕",
+      "domains": [
+        "twitch.tv",
+        "www.twitch.tv",
+        "m.twitch.tv"
+      ],
+      "urlPatterns": [
+        "*://www.twitch.tv/*",
+        "*://twitch.tv/*",
+        "*://m.twitch.tv/*"
+      ],
+      "capabilities": [
+        "room",
+        "stream",
+        "danmaku",
+        "emotes",
+        "send_message",
+        "hot_rooms"
+      ],
+      "permissions": {
+        "network": [
+          "gql.twitch.tv",
+          "usher.ttvnw.net",
+          "*.ttvnw.net",
+          "*.hls.ttvnw.net",
+          "7tv.io",
+          "api.betterttv.net",
+          "api.frankerfacez.com"
+        ],
+        "cookies": [
+          "twitch.tv"
+        ],
+        "websocket": [
+          "irc-ws.chat.twitch.tv"
+        ]
+      },
+      "settingsSchema": [],
+      "manifestUrl": "https://maclive.archeanz.com/plugins/twitch/manifest.json",
+      "entryUrl": "https://maclive.archeanz.com/plugins/twitch/index.js",
+      "entrySha256": "af0c31ff97bf75f3a9a7faf9c79e09fc7748faf91eb4c4b76158a0a1e01a01c1",
+      "sizeBytes": 18509
+    },
+    {
+      "id": "com.maclive.plugin.douyu",
+      "slug": "douyu",
+      "name": "斗鱼直播",
+      "author": "MacLive",
+      "version": "0.2.0",
+      "apiVersion": 1,
+      "description": "动态 QuickJS 签名、高清流与 STT 二进制弹幕",
+      "domains": [
+        "douyu.com",
+        "www.douyu.com",
+        "m.douyu.com"
+      ],
+      "urlPatterns": [
+        "*://www.douyu.com/*",
+        "*://douyu.com/*",
+        "*://m.douyu.com/*"
+      ],
+      "capabilities": [
+        "room",
+        "stream",
+        "danmaku",
+        "login_qr",
+        "hot_rooms"
+      ],
+      "permissions": {
+        "network": [
+          "www.douyu.com",
+          "m.douyu.com",
+          "douyu.com",
+          "passport.douyu.com",
+          "*.douyu.com",
+          "*.douyu.tv",
+          "*.douyucdn.cn",
+          "*.douyucdn2.cn"
+        ],
+        "cookies": [
+          "douyu.com"
+        ],
+        "websocket": [
+          "danmuproxy.douyu.com",
+          "*.douyu.com"
+        ]
+      },
+      "settingsSchema": [],
+      "manifestUrl": "https://maclive.archeanz.com/plugins/douyu/manifest.json",
+      "entryUrl": "https://maclive.archeanz.com/plugins/douyu/index.js",
+      "entrySha256": "c58d5d6b7b64989b0250fae7485a984f8c07a6fad0616dce6cd248093ec3604c",
+      "sizeBytes": 23543
+    }
+  ]
+}

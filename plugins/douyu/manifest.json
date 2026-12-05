@@ -1,0 +1,26 @@
+{
+  "id": "com.maclive.plugin.douyu",
+  "name": "斗鱼直播",
+  "author": "MacLive",
+  "description": "动态 QuickJS 签名、高清流与 STT 二进制弹幕",
+  "version": "0.2.0",
+  "apiVersion": 1,
+  "entry": "index.js",
+  "domains": ["douyu.com", "www.douyu.com", "m.douyu.com"],
+  "urlPatterns": ["*://www.douyu.com/*", "*://douyu.com/*", "*://m.douyu.com/*"],
+  "permissions": {
+    "network": [
+      "www.douyu.com",
+      "m.douyu.com",
+      "douyu.com",
+      "passport.douyu.com",
+      "*.douyu.com",
+      "*.douyu.tv",
+      "*.douyucdn.cn",
+      "*.douyucdn2.cn"
+    ],
+    "cookies": ["douyu.com"],
+    "websocket": ["danmuproxy.douyu.com", "*.douyu.com"]
+  },
+  "capabilities": ["room", "stream", "danmaku", "login_qr", "hot_rooms"]
+}

@@ -1,0 +1,25 @@
+{
+  "id": "com.maclive.plugin.youtube",
+  "name": "YouTube Live",
+  "author": "MacLive",
+  "description": "YouTube Live HLS 多档位、Innertube 实时弹幕与表情",
+  "version": "0.1.0",
+  "apiVersion": 1,
+  "entry": "index.js",
+  "domains": ["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"],
+  "urlPatterns": ["*://www.youtube.com/*", "*://youtube.com/*", "*://youtu.be/*"],
+  "permissions": {
+    "network": [
+      "www.youtube.com",
+      "m.youtube.com",
+      "youtube.com",
+      "youtu.be",
+      "*.googlevideo.com",
+      "yt3.ggpht.com",
+      "yt3.googleusercontent.com"
+    ],
+    "cookies": ["youtube.com"],
+    "websocket": []
+  },
+  "capabilities": ["room", "stream", "danmaku", "hot_rooms"]
+}

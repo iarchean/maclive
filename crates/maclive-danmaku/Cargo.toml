@@ -1,0 +1,18 @@
+[package]
+name = "maclive-danmaku"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+dirs.workspace = true
+hex.workspace = true
+maclive-core.workspace = true
+maclive-macos.workspace = true
+parking_lot.workspace = true
+regex.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+sha2.workspace = true
+tokio.workspace = true
+tracing.workspace = true

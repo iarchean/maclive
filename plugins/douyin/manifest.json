@@ -1,0 +1,83 @@
+{
+  "id": "com.maclive.plugin.douyin",
+  "name": "抖音 / TikTok",
+  "author": "MacLive",
+  "description": "抖音 & TikTok 直播原画流、短视频直播、短链解析与双平台热门推荐切换",
+  "version": "0.2.0",
+  "apiVersion": 1,
+  "entry": "index.js",
+  "domains": [
+    "live.douyin.com",
+    "douyin.com",
+    "v.douyin.com",
+    "iesdouyin.com",
+    "tiktok.com",
+    "vm.tiktok.com",
+    "vt.tiktok.com"
+  ],
+  "urlPatterns": [
+    "*://live.douyin.com/*",
+    "*://v.douyin.com/*",
+    "*://*.douyin.com/*",
+    "*://*.iesdouyin.com/*",
+    "*://*.tiktok.com/*"
+  ],
+  "permissions": {
+    "network": [
+      "live.douyin.com",
+      "www.douyin.com",
+      "v.douyin.com",
+      "*.douyin.com",
+      "www.iesdouyin.com",
+      "*.iesdouyin.com",
+      "webcast.amemv.com",
+      "*.amemv.com",
+      "*.douyincdn.com",
+      "*.douyinliving.com",
+      "*.douyinpic.com",
+      "www.tiktok.com",
+      "m.tiktok.com",
+      "vm.tiktok.com",
+      "vt.tiktok.com",
+      "webcast.tiktok.com",
+      "*.tiktok.com",
+      "*.tiktokcdn.com",
+      "*.tiktokcdn-us.com",
+      "*.tiktokv.com",
+      "www.tikwm.com",
+      "*.tikwm.com",
+      "*.byteoversea.com",
+      "*.bytedance.com"
+    ],
+    "cookies": ["douyin.com", "tiktok.com"],
+    "websocket": []
+  },
+  "capabilities": ["room", "stream", "hot_rooms"],
+  "settingsSchema": [
+    {
+      "key": "region_mode",
+      "label": "热门内容源",
+      "kind": "select",
+      "defaultValue": "douyin",
+      "description": "切换下方推荐列表：抖音直播、TikTok 热门或双平台混排",
+      "options": [
+        { "value": "douyin", "label": "抖音" },
+        { "value": "tiktok", "label": "TikTok" },
+        { "value": "both", "label": "全部" }
+      ]
+    },
+    {
+      "key": "tiktok_region",
+      "label": "TikTok 地区",
+      "kind": "select",
+      "defaultValue": "US",
+      "description": "切换 TikTok 热门推荐内容地区",
+      "options": [
+        { "value": "US", "label": "美国" },
+        { "value": "JP", "label": "日本" },
+        { "value": "GB", "label": "英国" },
+        { "value": "KR", "label": "韩国" }
+      ]
+    }
+  ]
+}

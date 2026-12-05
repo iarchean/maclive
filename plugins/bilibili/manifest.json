@@ -1,0 +1,27 @@
+{
+  "id": "com.maclive.plugin.bilibili",
+  "name": "哔哩哔哩直播",
+  "author": "MacLive",
+  "description": "高清/原画直播流、B站视频点播、WBI 弹幕、表情与扫码登录",
+  "version": "0.4.0",
+  "apiVersion": 1,
+  "entry": "index.js",
+  "domains": ["live.bilibili.com", "www.bilibili.com", "bilibili.com", "b23.tv"],
+  "urlPatterns": ["*://live.bilibili.com/*", "*://*.bilibili.com/*", "*://b23.tv/*"],
+  "permissions": {
+    "network": [
+      "api.live.bilibili.com",
+      "api.bilibili.com",
+      "passport.bilibili.com",
+      "live.bilibili.com",
+      "www.bilibili.com",
+      "m.bilibili.com",
+      "b23.tv",
+      "*.bilivideo.com",
+      "*.akamaized.net"
+    ],
+    "cookies": ["bilibili.com"],
+    "websocket": ["*.chat.bilibili.com"]
+  },
+  "capabilities": ["room", "stream", "danmaku", "emotes", "login_qr", "send_message", "hot_rooms"]
+}

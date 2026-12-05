@@ -1,0 +1,25 @@
+{
+  "id": "com.maclive.plugin.twitch",
+  "name": "Twitch",
+  "author": "MacLive",
+  "description": "GQL + Usher 全档位 HLS、7TV/BTTV/FFZ/原生表情与 IRC 弹幕",
+  "version": "0.2.0",
+  "apiVersion": 1,
+  "entry": "index.js",
+  "domains": ["twitch.tv", "www.twitch.tv", "m.twitch.tv"],
+  "urlPatterns": ["*://www.twitch.tv/*", "*://twitch.tv/*", "*://m.twitch.tv/*"],
+  "permissions": {
+    "network": [
+      "gql.twitch.tv",
+      "usher.ttvnw.net",
+      "*.ttvnw.net",
+      "*.hls.ttvnw.net",
+      "7tv.io",
+      "api.betterttv.net",
+      "api.frankerfacez.com"
+    ],
+    "cookies": ["twitch.tv"],
+    "websocket": ["irc-ws.chat.twitch.tv"]
+  },
+  "capabilities": ["room", "stream", "danmaku", "emotes", "send_message", "hot_rooms"]
+}

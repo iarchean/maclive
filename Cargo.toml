@@ -1,0 +1,59 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/maclive-core",
+    "crates/maclive-plugin",
+    "crates/maclive-danmaku",
+    "crates/maclive-player",
+    "crates/maclive-macos",
+    "crates/maclive-app",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[workspace.dependencies]
+anyhow = "1.0"
+thiserror = "2.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tokio = { version = "1.44", features = ["full"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "stream", "gzip", "brotli", "socks"] }
+tokio-tungstenite = { version = "0.26", features = ["native-tls"] }
+futures-util = "0.3"
+url = "2.5"
+flate2 = "1.1"
+brotli = "7.0"
+md-5 = "0.10"
+sha2 = "0.10"
+hex = "0.4"
+base64 = "0.22"
+bytes = "1.10"
+axum = "0.8"
+http = "1.3"
+rquickjs = { version = "0.11", features = ["futures", "loader", "classes", "array-buffer", "macro"] }
+gpui = { version = "0.2.2", features = ["runtime_shaders"] }
+core-foundation = "0.10"
+core-video = "0.4"
+libloading = "0.8"
+parking_lot = "0.12"
+dirs = "5.0"
+rusqlite = { version = "0.34", features = ["bundled"] }
+qrcode = "0.14"
+regex = "1.13"
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "alloc", "NSApplication", "NSWindow", "NSStatusBar", "NSStatusItem", "NSStatusBarButton", "NSButton", "NSControl", "NSMenu", "NSMenuItem", "NSResponder", "NSView", "NSScreen", "objc2-core-foundation"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "alloc", "NSString", "NSGeometry", "NSObject", "objc2-core-foundation"] }
+
+maclive-core = { path = "crates/maclive-core" }
+maclive-plugin = { path = "crates/maclive-plugin" }
+maclive-danmaku = { path = "crates/maclive-danmaku" }
+maclive-player = { path = "crates/maclive-player" }
+maclive-macos = { path = "crates/maclive-macos" }
+
+[profile.dev.package.maclive-player]
+opt-level = 2

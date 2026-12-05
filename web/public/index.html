@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MacLive — 原生 macOS 直播播放器与开放插件平台</title>
+  <meta name="description" content="专为 Apple Silicon 打造的原生 macOS 直播与视频播放器：VideoToolbox GPU 零拷贝、QuickJS 权限沙盒插件市场、Apple Neural Engine AI 高光自动剪辑。" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <a href="#top" class="brand">
+        <img src="/favicon.svg" alt="MacLive" />
+        <span>MacLive</span>
+        <span class="brand-pill">macOS · Apple Silicon</span>
+      </a>
+      <nav class="nav-links" aria-label="主导航">
+        <a href="#features">特性</a>
+        <a href="#plugins">插件市场</a>
+        <a href="#sdk">开发者 SDK</a>
+        <a href="#validator">清单校验器</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn btn-ghost" href="/registry.json" target="_blank" rel="noopener">registry.json</a>
+        <a class="btn btn-primary" href="#plugins">浏览插件</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container">
+        <div class="hero-eyebrow">
+          <span class="live-dot"></span>
+          <span>开源插件注册表已上线 · maclive.archeanz.com</span>
+        </div>
+        <h1>为 Apple Silicon 打造的<br />原生直播与视频播放器</h1>
+        <p class="hero-sub">
+          Rust + GPUI 原生界面，VideoToolbox 硬件解码零拷贝直通 Metal，内置 QuickJS 权限沙盒插件系统与 Apple Neural Engine AI 精彩高光自动剪辑。
+        </p>
+        <div class="hero-cta">
+          <a class="btn btn-primary btn-lg" href="https://github.com/iarchean/maclive/releases" target="_blank" rel="noopener">
+            下载 MacLive for macOS
+          </a>
+          <a class="btn btn-secondary btn-lg" href="#plugins">
+            探索开放插件市场
+          </a>
+          <button class="btn btn-secondary btn-lg" id="hero-copy-registry" type="button">
+            复制官方插件源
+          </button>
+        </div>
+        <div class="hero-meta">
+          <span>macOS 13+ · Apple Silicon 优化</span>
+          <span>GPU 零拷贝 NV12 → Metal</span>
+          <span>支持直播 + 4K 音画分离点播</span>
+          <span>SHA-256 签名校验开源插件</span>
+        </div>
+
+        <!-- Interactive MacLive Window Preview -->
+        <div class="window-stage" aria-label="MacLive 播放器交互预览">
+          <div class="window-topbar">
+            <div class="traffic-lights">
+              <span class="tl tl-red"></span>
+              <span class="tl tl-yellow"></span>
+              <span class="tl tl-green"></span>
+            </div>
+            <div class="window-title" id="preview-title">ESL Dota 2 · DreamLeague S30 — 1080p60 · 18.4k 人观看</div>
+            <div class="window-mode-switch" role="tablist" aria-label="预览模式">
+              <button class="mode-tab active" data-mode="live" type="button">直播模式</button>
+              <button class="mode-tab" data-mode="vod" type="button">4K 点播</button>
+            </div>
+          </div>
+          <div class="stage-canvas">
+            <div class="danmaku-layer" id="preview-danmaku">
+              <div class="dm-line dm-1">这波团战直接拉满！！666666</div>
+              <div class="dm-line dm-2">Apple Silicon 硬解 CPU 才占 3% 太丝滑了</div>
+              <div class="dm-line dm-3">刚点了一下 ✨高光，自动剪出来太爽了</div>
+              <div class="dm-line dm-4">原画 60fps 毫无卡顿</div>
+            </div>
+            <div class="stage-center-badge" id="preview-badge">
+              <strong>VideoToolbox Zero-Copy</strong>
+              <span>NV12 IOSurface → Metal · 120Hz</span>
+            </div>
+            <div class="hud-bar">
+              <div class="hud-timeline">
+                <span id="preview-time-left">04:18</span>
+                <div class="hud-track">
+                  <div class="hud-fill" id="preview-fill" style="width: 100%;"></div>
+                </div>
+                <span id="preview-time-right" style="display:inline-flex;align-items:center;gap:5px;">
+                  <span class="live-dot"></span> LIVE
+                </span>
+              </div>
+              <div class="hud-controls">
+                <div class="hud-group">
+                  <span>❚❚</span>
+                  <span>↺ 5s</span>
+                  <span>↻ 5s</span>
+                </div>
+                <div class="hud-group">
+                  <span class="hud-chip" id="preview-rec">● REC</span>
+                  <span class="hud-chip accent" id="preview-hl">✨ 高光</span>
+                  <span class="hud-divider"></span>
+                  <span class="hud-chip" id="preview-dm-btn">弹幕</span>
+                  <span class="hud-chip" id="preview-quality">原画 60fps ▾</span>
+                  <span class="hud-divider"></span>
+                  <span>🔊</span>
+                  <span>⤢</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features Bento -->
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker">Architecture</div>
+            <h2>原生性能，开放生态</h2>
+            <p class="section-desc">告别沉重的 Electron 套壳与浏览器发热，把每一瓦功耗留给画面本身。</p>
+          </div>
+        </div>
+
+        <div class="bento-grid">
+          <article class="bento-card wide">
+            <div class="bento-icon">⚡</div>
+            <h3>GPU 零拷贝渲染管线</h3>
+            <p>内嵌 <code>libmpv</code> 并开启 VideoToolbox 硬件解码，直接通过 CGL / IOSurface 共享 NV12 显存直达 Metal 渲染层，极低 CPU 占用与超低发热，同时支持无边框原生全屏与悬浮置顶。</p>
+          </article>
+          <article class="bento-card wide">
+            <div class="bento-icon">✨</div>
+            <h3>Apple Silicon ANE AI 精彩高光</h3>
+            <p>后台静默维护可配置滚动缓存，点击「高光」后融合弹幕峰值（Z-Score）、音频能量突增与 Apple Vision 神经网络特征帧变化及画面 OCR，自动剪辑并硬件加速导出精彩集锦。</p>
+          </article>
+          <article class="bento-card">
+            <div class="bento-icon">🛡</div>
+            <h3>QuickJS 细粒度沙盒</h3>
+            <p>所有站点插件运行在隔离的 QuickJS 环境中，强制声明 <code>network</code>、<code>cookies</code>、<code>websocket</code> 域名白名单，并校验 <code>SHA-256</code>。</p>
+          </article>
+          <article class="bento-card">
+            <div class="bento-icon">🎬</div>
+            <h3>直播 + 4K 点播一体</h3>
+            <p>不仅支持直播流与实时弹幕，还原生支持 DASH 音画分离直通播放与全片进度条拖拽，B站、YouTube、抖音、TikTok 短视频直接开看。</p>
+          </article>
+          <article class="bento-card">
+            <div class="bento-icon">🔌</div>
+            <h3>25 行 SDK v2 极简扩展</h3>
+            <p>社区插件无需维护复杂构建工具链，只需一份 <code>manifest.json</code> 和一个纯 JS 入口文件，通过 PR 即可发布到官方注册表。</p>
+          </article>
+          <article class="bento-card">
+            <div class="bento-icon">🌐</div>
+            <h3>自动继承系统代理</h3>
+            <p>内置本地 StreamProxy 自动读取 macOS 系统代理并注入 Referer / UA / Cookie，跨区观看 Twitch、YouTube 与 TikTok 零配置直通。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Plugin Market -->
+    <section class="section" id="plugins">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker">Open Plugin Registry</div>
+            <h2>插件市场</h2>
+            <p class="section-desc">所有插件代码开源可审计，自动计算 SHA-256 哈希，可在 MacLive 内一键热安装或热卸载。</p>
+          </div>
+          <div id="registry-stats" style="font-size:13px;color:var(--text-tertiary);">正在加载注册表…</div>
+        </div>
+
+        <div class="registry-bar">
+          <div class="registry-url-box">
+            <span class="registry-label">官方注册表源</span>
+            <code class="registry-url" id="registry-url-text">https://maclive.archeanz.com/registry.json</code>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-secondary" id="btn-copy-registry" type="button">复制地址</button>
+            <a class="btn btn-ghost" href="/registry.json" target="_blank" rel="noopener">查看 JSON</a>
+          </div>
+        </div>
+
+        <div class="market-toolbar">
+          <input
+            type="search"
+            id="plugin-search"
+            class="search-input"
+            placeholder="搜索插件名称、平台域名（如 bilibili、tiktok、youtube）…"
+            aria-label="搜索插件"
+          />
+          <div class="filter-pills" id="filter-pills">
+            <button class="pill active" data-filter="all" type="button">全部</button>
+            <button class="pill" data-filter="danmaku" type="button">实时弹幕</button>
+            <button class="pill" data-filter="hot_rooms" type="button">热门推荐</button>
+            <button class="pill" data-filter="login_qr" type="button">扫码登录</button>
+          </div>
+        </div>
+
+        <div class="plugin-grid" id="plugin-grid">
+          <!-- Populated dynamically from /registry.json -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Developer SDK & Community Submission -->
+    <section class="section" id="sdk">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker">For Developers</div>
+            <h2>25 行代码编写你的站点插件</h2>
+            <p class="section-desc">无打包、零外部依赖，直接提交 GitHub PR 即可上架 <code>maclive.archeanz.com</code> 插件平台。</p>
+          </div>
+          <a class="btn btn-secondary" href="/sdk/index.d.ts" download>下载 TypeScript SDK (index.d.ts)</a>
+        </div>
+
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-header">
+              <h3>最小可用插件示例（SDK v2）</h3>
+              <button class="btn btn-ghost" id="btn-copy-sdk" type="button">复制代码</button>
+            </div>
+            <pre class="code-block"><code id="sdk-sample">// plugins/my-site/index.js
+globalThis.__maclivePlugin = {
+  id: "com.example.plugin.mysite",
+
+  match(input) {
+    const m = /mysite\.tv\/(\w+)/i.exec(String(input || ""));
+    return m ? m[1] : null;
+  },
+
+  async resolve(roomId, ctx) {
+    const res = await ctx.http.fetch({
+      url: `https://api.mysite.tv/room/${roomId}`,
+    });
+    const data = JSON.parse(res.bodyText);
+    return {
+      room: {
+        platform: "mysite",
+        roomId,
+        title: data.title,
+        anchorName: data.author,
+        status: data.live ? "live" : "replay",
+        url: `https://mysite.tv/${roomId}`,
+      },
+      streams: [{
+        id: "origin",
+        label: "原画",
+        quality: 10000,
+        protocol: "hls",
+        url: data.m3u8Url,
+        audioUrl: data.audioUrl, // 可选：DASH 独立音轨
+      }],
+    };
+  },
+};</code></pre>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>社区插件提交流程</h3>
+            </div>
+            <ol class="steps-list">
+              <li class="step-item">
+                <span class="step-num">1</span>
+                <div>
+                  <strong>创建插件目录</strong>
+                  <p>在仓库 <code>plugins/&lt;slug&gt;/</code> 下放置 <code>manifest.json</code> 与 <code>index.js</code>，声明最小权限白名单与可选的 <code>settingsSchema</code>。</p>
+                </div>
+              </li>
+              <li class="step-item">
+                <span class="step-num">2</span>
+                <div>
+                  <strong>本地一键验证</strong>
+                  <p>运行 <code>python3 scripts/build-web.py</code> 自动校验清单规范并生成 SHA-256，或直接放入 MacLive 本地插件目录热重载测试。</p>
+                </div>
+              </li>
+              <li class="step-item">
+                <span class="step-num">3</span>
+                <div>
+                  <strong>提交 Pull Request 自动发布</strong>
+                  <p>合并至 <code>main</code> 后，GitHub Actions 自动计算 SHA-256、构建镜像并部署至 <code>https://maclive.archeanz.com</code>，所有客户端即时可见。</p>
+                </div>
+              </li>
+            </ol>
+
+            <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border);display:flex;gap:8px;flex-wrap:wrap;">
+              <a class="btn btn-primary" href="https://github.com/iarchean/maclive/tree/main/plugins" target="_blank" rel="noopener">查看官方插件源码</a>
+              <a class="btn btn-secondary" href="#validator">打开在线校验器</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Manifest Validator -->
+    <section class="section" id="validator">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker">Developer Tool</div>
+            <h2>Manifest 在线校验器</h2>
+            <p class="section-desc">粘贴你的 <code>manifest.json</code>，实时检查字段、API 版本、域名通配符权限与 <code>settingsSchema</code> 合法性。</p>
+          </div>
+          <button class="btn btn-secondary" id="btn-load-sample-manifest" type="button">载入示例模板</button>
+        </div>
+
+        <div class="panel">
+          <textarea id="manifest-input" class="validator-textarea" spellcheck="false" aria-label="Manifest JSON 输入"></textarea>
+          <div id="validator-output" class="validator-result ok">等待输入 manifest.json…</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>MacLive · Built with Rust, GPUI, libmpv &amp; QuickJS · Hosted on maclive.archeanz.com</div>
+      <div class="footer-links">
+        <a href="/registry.json" target="_blank" rel="noopener">Registry API</a>
+        <a href="/sdk/index.d.ts" target="_blank" rel="noopener">SDK Types</a>
+        <a href="https://github.com/iarchean/maclive" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Permission Audit Modal -->
+  <div class="modal-backdrop" id="audit-modal" role="dialog" aria-modal="true" aria-labelledby="audit-title">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div>
+          <h3 id="audit-title" style="margin:0 0 4px;font-size:18px;"></h3>
+          <div id="audit-sub" style="font-family:var(--font-mono);font-size:12px;color:var(--text-tertiary);"></div>
+        </div>
+        <button class="btn btn-ghost" id="audit-close" type="button" aria-label="关闭">✕</button>
+      </div>
+      <div id="audit-body"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:20px;padding-top:16px;border-top:1px solid var(--border);">
+        <a class="btn btn-secondary" id="audit-manifest-link" href="#" target="_blank" rel="noopener">manifest.json</a>
+        <a class="btn btn-secondary" id="audit-script-link" href="#" target="_blank" rel="noopener">查看源码</a>
+        <button class="btn btn-primary" id="audit-install-btn" type="button">在 MacLive 中安装</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
