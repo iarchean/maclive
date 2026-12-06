@@ -253,9 +253,10 @@ impl AppBackend {
     /// 3. Built-in universal fallback sniffer (direct media URLs + HTML `.m3u8`/`.flv` sniffing).
     pub fn resolve_room_three_tier_blocking(
         &self,
-        input: String,
+        raw_input: String,
         allow_registry_suggest: bool,
     ) -> Result<ResolveOutcome> {
+        let input = maclive_core::normalize_room_input(&raw_input);
         // Tier 1: Installed & enabled plugins
         if let Ok(resolved) = self
             .rt

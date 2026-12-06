@@ -518,6 +518,60 @@ async function fetchTikTokVideo(rawTarget, ctx) {
   };
 }
 
+async function resolveTikTokShortUrl(shortUrl, ctx) {
+  const cached = shortResolveCache[shortUrl];
+  if (cached && Date.now() - cached.at < 10 * 60 * 1000) {
+    return cached.target;
+  }
+
+  let currentUrl = shortUrl;
+  for (let hop = 0; hop < 4; hop++) {
+    try {
+      const resp = await ctx.http.fetch({
+        url: currentUrl,
+        method: "GET",
+        headers: { "User-Agent": MOBILE_UA },
+        followRedirects: false,
+      });
+      const loc = resp.headers["location"] || resp.headers["Location"] || "";
+      if (!loc) break;
+
+      const liveM = /tiktok\.com\/@([A-Za-z0-9._-]+)\/live(?:[/?#]|$)/i.exec(loc);
+      if (liveM) {
+        const target = { kind: "tt_live", id: liveM[1] };
+        shortResolveCache[shortUrl] = { target, at: Date.now() };
+        return target;
+      }
+      const vidM = /tiktok\.com\/@([A-Za-z0-9._-]+)\/video\/(\d+)/i.exec(loc);
+      if (vidM) {
+        const target = {
+          kind: "tt_video",
+          id: `https://www.tiktok.com/@${vidM[1]}/video/${vidM[2]}`,
+        };
+        shortResolveCache[shortUrl] = { target, at: Date.now() };
+        return target;
+      }
+      const mVid = /m\.tiktok\.com\/v\/(\d+)/i.exec(loc);
+      if (mVid) {
+        const target = { kind: "tt_video", id: mVid[1] };
+        shortResolveCache[shortUrl] = { target, at: Date.now() };
+        return target;
+      }
+
+      if (/^https?:\/\//i.test(loc)) {
+        currentUrl = loc;
+      } else {
+        break;
+      }
+    } catch (_) {
+      break;
+    }
+  }
+
+  // Fallback: let tikwm resolve the short URL directly as a video
+  return { kind: "tt_video", id: shortUrl };
+}
+
 async function loadPayload(roomId, ctx) {
   const cached = payloadCache[roomId];
   if (cached && Date.now() - cached.at < 3000) {
@@ -533,6 +587,13 @@ async function loadPayload(roomId, ctx) {
       payload = await fetchDouyinReflowRoom(target.id, ctx);
     } else {
       payload = await fetchDouyinVideo(target.id, ctx);
+    }
+  } else if (roomId.startsWith("ttshort:")) {
+    const target = await resolveTikTokShortUrl(roomId.slice(8), ctx);
+    if (target.kind === "tt_live") {
+      payload = await fetchTikTokLive(target.id, ctx);
+    } else {
+      payload = await fetchTikTokVideo(target.id, ctx);
     }
   } else if (roomId.startsWith("reflow:")) {
     payload = await fetchDouyinReflowRoom(roomId.slice(7), ctx);
@@ -909,38 +970,41 @@ globalThis.__maclivePlugin = {
     if (m) return `ttlive:${m[1]}`;
 
     // TikTok Live
-    m = /https?:\/\/(?:www\.|m\.)?tiktok\.com\/@([A-Za-z0-9._-]+)\/live(?:[/?#]|$)/i.exec(s);
+    m = /(?:^|\/\/)(?:www\.|m\.)?tiktok\.com\/@([A-Za-z0-9._-]+)\/live(?:[/?#]|$)/i.exec(s);
     if (m) return `ttlive:${m[1]}`;
 
-    // TikTok Short Video & short links
-    m = /https?:\/\/(?:www\.|m\.)?tiktok\.com\/@([A-Za-z0-9._-]+)\/video\/(\d+)/i.exec(s);
+    // TikTok Short Video & short links (auto-resolves to either Live OR Short Video)
+    m = /(?:^|\/\/)(?:www\.|m\.)?tiktok\.com\/@([A-Za-z0-9._-]+)\/video\/(\d+)/i.exec(s);
     if (m) return `ttvid:https://www.tiktok.com/@${m[1]}/video/${m[2]}`;
 
-    m = /https?:\/\/m\.tiktok\.com\/v\/(\d+)/i.exec(s);
+    m = /(?:^|\/\/)m\.tiktok\.com\/v\/(\d+)/i.exec(s);
     if (m) return `ttvid:${m[1]}`;
 
-    m = /(https?:\/\/(?:vm|vt)\.tiktok\.com\/[A-Za-z0-9_-]+\/?)/i.exec(s);
-    if (m) return `ttvid:${m[1]}`;
+    m = /(?:^|\/\/)((?:vm|vt)\.tiktok\.com\/[A-Za-z0-9_-]+\/?)/i.exec(s);
+    if (m) return `ttshort:https://${m[1]}`;
+
+    m = /(?:^|\/\/)((?:www\.|m\.)?tiktok\.com\/t\/[A-Za-z0-9_-]+\/?)/i.exec(s);
+    if (m) return `ttshort:https://${m[1]}`;
 
     // Douyin Live
-    m = /https?:\/\/live\.douyin\.com\/(\d+)(?:[/?#]|$)/i.exec(s);
+    m = /(?:^|\/\/)live\.douyin\.com\/(\d+)(?:[/?#]|$)/i.exec(s);
     if (m) return m[1];
 
-    m = /https?:\/\/(?:www\.)?douyin\.com\/follow\/live\/(\d+)(?:[/?#]|$)/i.exec(s);
+    m = /(?:^|\/\/)(?:www\.|m\.)?douyin\.com\/(?:follow|root)\/live\/(\d+)(?:[/?#]|$)/i.exec(s);
     if (m) return m[1];
 
-    m = /https?:\/\/webcast\.amemv\.com\/douyin\/webcast\/reflow\/(\d+)/i.exec(s);
+    m = /(?:^|\/\/)[^/\s]*amemv\.com\/(?:douyin\/)?webcast\/reflow\/(\d+)/i.exec(s);
     if (m) return `reflow:${m[1]}`;
 
     // Douyin Short Video
-    m = /https?:\/\/(?:www\.|m\.)?(?:douyin|iesdouyin)\.com\/(?:share\/)?(?:video|note)\/(\d{10,22})/i.exec(s);
+    m = /(?:^|\/\/)(?:www\.|m\.)?(?:douyin|iesdouyin)\.com\/(?:share\/)?(?:video|note)\/(\d{10,22})/i.exec(s);
     if (m) return `dyvid:${m[1]}`;
 
-    m = /https?:\/\/(?:www\.)?douyin\.com\/[^#\s]*[?&]modal_id=(\d{10,22})/i.exec(s);
+    m = /(?:^|\/\/)(?:www\.|m\.)?douyin\.com\/[^#\s]*[?&]modal_id=(\d{10,22})/i.exec(s);
     if (m) return `dyvid:${m[1]}`;
 
     // Douyin short share links (auto-resolves to either Live room OR Short Video!)
-    m = /https?:\/\/v\.douyin\.com\/([A-Za-z0-9_-]+)/i.exec(s);
+    m = /(?:^|\/\/)v\.douyin\.com\/([A-Za-z0-9_-]+)/i.exec(s);
     if (m) return `short:${m[1]}`;
 
     return null;

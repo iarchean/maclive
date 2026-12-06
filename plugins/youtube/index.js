@@ -172,17 +172,31 @@
       const s = String(input || "").trim();
       const pref = /^(?:yt|youtube):([A-Za-z0-9_@-]{3,})$/i.exec(s);
       if (pref) return pref[1];
-      const watch = /(?:www\.|m\.)?youtube\.com\/watch\?[^#]*v=([A-Za-z0-9_-]{11})/i.exec(s);
+      const watch =
+        /(?:^|\/\/)(?:www\.|m\.|music\.)?youtube\.com\/watch\?(?:[^#]*&)?v=([A-Za-z0-9_-]{11})/i.exec(
+          s
+        );
       if (watch) return watch[1];
-      const live = /(?:www\.|m\.)?youtube\.com\/live\/([A-Za-z0-9_-]{11})/i.exec(s);
+      const live =
+        /(?:^|\/\/)(?:www\.|m\.|music\.)?youtube\.com\/live\/([A-Za-z0-9_-]{11})/i.exec(s);
       if (live) return live[1];
-      const shorts = /(?:www\.|m\.)?youtube\.com\/shorts\/([A-Za-z0-9_-]{11})/i.exec(s);
+      const shorts =
+        /(?:^|\/\/)(?:www\.|m\.)?youtube\.com\/shorts\/([A-Za-z0-9_-]{11})/i.exec(s);
       if (shorts) return shorts[1];
-      const short = /youtu\.be\/([A-Za-z0-9_-]{11})/i.exec(s);
+      const embed =
+        /(?:^|\/\/)(?:www\.|m\.)?youtube(?:-nocookie)?\.com\/embed\/([A-Za-z0-9_-]{11})/i.exec(s);
+      if (embed) return embed[1];
+      const short = /(?:^|\/\/)(?:www\.)?youtu\.be\/([A-Za-z0-9_-]{11})/i.exec(s);
       if (short) return short[1];
-      const handle = /(?:www\.|m\.)?youtube\.com\/(@[A-Za-z0-9._-]+)\/live/i.exec(s);
+      const handle =
+        /(?:^|\/\/)(?:www\.|m\.)?youtube\.com\/(@[A-Za-z0-9._-]+)(?:\/live)?\/?(?:[?#].*)?$/i.exec(
+          s
+        );
       if (handle) return handle[1];
-      const chan = /(?:www\.|m\.)?youtube\.com\/channel\/(UC[A-Za-z0-9_-]+)\/live/i.exec(s);
+      const chan =
+        /(?:^|\/\/)(?:www\.|m\.)?youtube\.com\/channel\/(UC[A-Za-z0-9_-]+)(?:\/live)?\/?(?:[?#].*)?$/i.exec(
+          s
+        );
       if (chan) return chan[1];
       return null;
     },

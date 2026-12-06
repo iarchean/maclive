@@ -3,11 +3,11 @@
   "name": "Twitch",
   "author": "MacLive",
   "description": "GQL + Usher 全档位 HLS、7TV/BTTV/FFZ/原生表情与 IRC 弹幕",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "apiVersion": 1,
   "entry": "index.js",
-  "domains": ["twitch.tv", "www.twitch.tv", "m.twitch.tv"],
-  "urlPatterns": ["*://www.twitch.tv/*", "*://twitch.tv/*", "*://m.twitch.tv/*"],
+  "domains": ["twitch.tv", "www.twitch.tv", "m.twitch.tv", "player.twitch.tv"],
+  "urlPatterns": ["*://*.twitch.tv/*", "*://twitch.tv/*"],
   "permissions": {
     "network": [
       "gql.twitch.tv",

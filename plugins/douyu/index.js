@@ -242,9 +242,10 @@
       const s = String(input || "").trim();
       const pref = /^douyu:(\d+)$/i.exec(s);
       if (pref) return pref[1];
-      const ridParam = /douyu\.com\/.*[?&]rid=(\d+)/i.exec(s);
+      const ridParam = /douyu\.com\/[^#\s]*[?&]rid=(\d+)/i.exec(s);
       if (ridParam) return ridParam[1];
-      const pathMatch = /(?:www\.|m\.)?douyu\.com\/(\d+)/i.exec(s);
+      const pathMatch =
+        /(?:^|\/\/)(?:www\.|m\.)?douyu\.com\/(?:beta\/|room\/share\/)?(\d+)(?:[/?#]|$)/i.exec(s);
       if (pathMatch) return pathMatch[1];
       return null;
     },

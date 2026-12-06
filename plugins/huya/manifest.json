@@ -3,18 +3,18 @@
   "name": "虎牙直播",
   "author": "MacLive",
   "description": "蓝光/原画多线路 FLV、HEVC 档位、自签防盗链与 Tars 实时弹幕",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "apiVersion": 1,
   "entry": "index.js",
   "domains": [
     "huya.com",
     "www.huya.com",
-    "m.huya.com"
+    "m.huya.com",
+    "liveshare.huya.com"
   ],
   "urlPatterns": [
-    "*://www.huya.com/*",
-    "*://huya.com/*",
-    "*://m.huya.com/*"
+    "*://*.huya.com/*",
+    "*://huya.com/*"
   ],
   "permissions": {
     "network": [

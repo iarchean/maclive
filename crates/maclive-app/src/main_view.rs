@@ -624,7 +624,7 @@ impl MainAppView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let input = raw_input.trim().to_string();
+        let input = maclive_core::normalize_room_input(&raw_input);
         if input.is_empty() {
             return;
         }
@@ -1135,7 +1135,7 @@ impl MainAppView {
     }
 
     fn open_input_with_options(&mut self, raw_input: String, allow_registry_suggest: bool) {
-        let input = raw_input.trim().to_string();
+        let input = maclive_core::normalize_room_input(&raw_input);
         if input.is_empty() {
             return;
         }
@@ -1886,8 +1886,14 @@ impl MainAppView {
         if self.text_target != TextTarget::None {
             if ks.modifiers.platform && key.eq_ignore_ascii_case("v") {
                 if let Some(clip) = cx.read_from_clipboard().and_then(|c| c.text()) {
+                    let pasted = match self.text_target {
+                        TextTarget::QuickOpen | TextTarget::RegistryUrl => {
+                            maclive_core::normalize_room_input(&clip)
+                        }
+                        _ => clip.trim().to_string(),
+                    };
                     if let Some(buf) = self.active_text_buf_mut() {
-                        buf.push_str(clip.trim());
+                        buf.push_str(&pasted);
                     }
                     cx.notify();
                 }

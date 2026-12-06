@@ -1,26 +1,39 @@
 {
   "name": "MacLive Official Plugin Registry",
   "baseUrl": "https://maclive.archeanz.com",
-  "updatedAt": "2026-12-05",
+  "updatedAt": "2026-12-06",
   "plugins": [
     {
       "id": "com.maclive.plugin.bilibili",
       "slug": "bilibili",
       "name": "哔哩哔哩直播",
       "author": "MacLive",
-      "version": "0.4.1",
+      "version": "0.4.2",
       "apiVersion": 1,
       "description": "高清/原画直播流、B站视频点播、WBI 弹幕、表情与扫码登录",
       "domains": [
         "live.bilibili.com",
         "www.bilibili.com",
+        "m.bilibili.com",
         "bilibili.com",
-        "b23.tv"
+        "b23.tv",
+        "bili2233.cn",
+        "b22.top",
+        "bili22.cn",
+        "bili23.cn",
+        "bili33.cn",
+        "acg.tv"
       ],
       "urlPatterns": [
         "*://live.bilibili.com/*",
         "*://*.bilibili.com/*",
-        "*://b23.tv/*"
+        "*://b23.tv/*",
+        "*://bili2233.cn/*",
+        "*://b22.top/*",
+        "*://bili22.cn/*",
+        "*://bili23.cn/*",
+        "*://bili33.cn/*",
+        "*://acg.tv/*"
       ],
       "capabilities": [
         "room",
@@ -40,6 +53,12 @@
           "www.bilibili.com",
           "m.bilibili.com",
           "b23.tv",
+          "bili2233.cn",
+          "b22.top",
+          "bili22.cn",
+          "bili23.cn",
+          "bili33.cn",
+          "acg.tv",
           "*.bilivideo.com",
           "*.akamaized.net"
         ],
@@ -53,8 +72,8 @@
       "settingsSchema": [],
       "manifestUrl": "https://maclive.archeanz.com/plugins/bilibili/manifest.json",
       "entryUrl": "https://maclive.archeanz.com/plugins/bilibili/index.js",
-      "entrySha256": "7b0853b1d3c8d550bc312bb641c7ce49cdb78a0d896137158678b17f50d4de08",
-      "sizeBytes": 38271,
+      "entrySha256": "1976a5cdd9fe7f45282cc5ade575f16b8415ab199945bfc23779f55ad3fbd05f",
+      "sizeBytes": 39168,
       "badge": {
         "text": "B",
         "color": "#fb7299",
@@ -66,7 +85,7 @@
       "slug": "douyin",
       "name": "抖音 / TikTok",
       "author": "MacLive",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "apiVersion": 1,
       "description": "抖音 & TikTok 直播原画流、短视频直播、短链解析与双平台热门推荐切换",
       "domains": [
@@ -74,6 +93,7 @@
         "douyin.com",
         "v.douyin.com",
         "iesdouyin.com",
+        "webcast.amemv.com",
         "tiktok.com",
         "vm.tiktok.com",
         "vt.tiktok.com"
@@ -83,6 +103,7 @@
         "*://v.douyin.com/*",
         "*://*.douyin.com/*",
         "*://*.iesdouyin.com/*",
+        "*://*.amemv.com/*",
         "*://*.tiktok.com/*"
       ],
       "capabilities": [
@@ -173,8 +194,8 @@
       ],
       "manifestUrl": "https://maclive.archeanz.com/plugins/douyin/manifest.json",
       "entryUrl": "https://maclive.archeanz.com/plugins/douyin/index.js",
-      "entrySha256": "8f4d01cf5d84763fb4558edf3877e24d57a211a6c286966152ff69cd85d2fad0",
-      "sizeBytes": 30647,
+      "entrySha256": "4cf71674593a572153a1af69890db35bcfdcfdd5a2f405dec4db43db47165167",
+      "sizeBytes": 32745,
       "badge": {
         "text": "抖",
         "color": "#0ea5e9",
@@ -186,19 +207,23 @@
       "slug": "youtube",
       "name": "YouTube Live",
       "author": "MacLive",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "apiVersion": 1,
       "description": "YouTube Live HLS 多档位、Innertube 实时弹幕与表情",
       "domains": [
         "youtube.com",
         "www.youtube.com",
         "m.youtube.com",
-        "youtu.be"
+        "music.youtube.com",
+        "youtu.be",
+        "www.youtube-nocookie.com"
       ],
       "urlPatterns": [
-        "*://www.youtube.com/*",
+        "*://*.youtube.com/*",
         "*://youtube.com/*",
-        "*://youtu.be/*"
+        "*://youtu.be/*",
+        "*://*.youtu.be/*",
+        "*://www.youtube-nocookie.com/*"
       ],
       "capabilities": [
         "room",
@@ -224,8 +249,8 @@
       "settingsSchema": [],
       "manifestUrl": "https://maclive.archeanz.com/plugins/youtube/manifest.json",
       "entryUrl": "https://maclive.archeanz.com/plugins/youtube/index.js",
-      "entrySha256": "0cc042c8d7ece4caec9762943751a29dc055d2ec0a51f590df08c1e88e9a972d",
-      "sizeBytes": 24547,
+      "entrySha256": "3b266ba846b871d751772b2356f222778f8864ed6c8280e3375a745ae9b92420",
+      "sizeBytes": 24932,
       "badge": {
         "text": "YT",
         "color": "#ef4444",
@@ -237,18 +262,18 @@
       "slug": "twitch",
       "name": "Twitch",
       "author": "MacLive",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "apiVersion": 1,
       "description": "GQL + Usher 全档位 HLS、7TV/BTTV/FFZ/原生表情与 IRC 弹幕",
       "domains": [
         "twitch.tv",
         "www.twitch.tv",
-        "m.twitch.tv"
+        "m.twitch.tv",
+        "player.twitch.tv"
       ],
       "urlPatterns": [
-        "*://www.twitch.tv/*",
-        "*://twitch.tv/*",
-        "*://m.twitch.tv/*"
+        "*://*.twitch.tv/*",
+        "*://twitch.tv/*"
       ],
       "capabilities": [
         "room",
@@ -278,8 +303,8 @@
       "settingsSchema": [],
       "manifestUrl": "https://maclive.archeanz.com/plugins/twitch/manifest.json",
       "entryUrl": "https://maclive.archeanz.com/plugins/twitch/index.js",
-      "entrySha256": "af0c31ff97bf75f3a9a7faf9c79e09fc7748faf91eb4c4b76158a0a1e01a01c1",
-      "sizeBytes": 18509,
+      "entrySha256": "97d43f7f4140cca3ca28b709483ec6a936c04939af3ccdd9d8b76a8d064bb0ac",
+      "sizeBytes": 19225,
       "badge": {
         "text": "Tw",
         "color": "#9146ff",
@@ -291,7 +316,7 @@
       "slug": "douyu",
       "name": "斗鱼直播",
       "author": "MacLive",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "apiVersion": 1,
       "description": "动态 QuickJS 签名、高清流与 STT 二进制弹幕",
       "domains": [
@@ -300,9 +325,8 @@
         "m.douyu.com"
       ],
       "urlPatterns": [
-        "*://www.douyu.com/*",
-        "*://douyu.com/*",
-        "*://m.douyu.com/*"
+        "*://*.douyu.com/*",
+        "*://douyu.com/*"
       ],
       "capabilities": [
         "room",
@@ -333,8 +357,8 @@
       "settingsSchema": [],
       "manifestUrl": "https://maclive.archeanz.com/plugins/douyu/manifest.json",
       "entryUrl": "https://maclive.archeanz.com/plugins/douyu/index.js",
-      "entrySha256": "c58d5d6b7b64989b0250fae7485a984f8c07a6fad0616dce6cd248093ec3604c",
-      "sizeBytes": 23543,
+      "entrySha256": "f8aff1924a1fcd98c39ad189a59a33597168a42a5c066adafdd72e34d3d21a84",
+      "sizeBytes": 23602,
       "badge": {
         "text": "斗",
         "color": "#f97316",
@@ -346,18 +370,18 @@
       "slug": "huya",
       "name": "虎牙直播",
       "author": "MacLive",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "apiVersion": 1,
       "description": "蓝光/原画多线路 FLV、HEVC 档位、自签防盗链与 Tars 实时弹幕",
       "domains": [
         "huya.com",
         "www.huya.com",
-        "m.huya.com"
+        "m.huya.com",
+        "liveshare.huya.com"
       ],
       "urlPatterns": [
-        "*://www.huya.com/*",
-        "*://huya.com/*",
-        "*://m.huya.com/*"
+        "*://*.huya.com/*",
+        "*://huya.com/*"
       ],
       "capabilities": [
         "room",
@@ -401,8 +425,8 @@
       ],
       "manifestUrl": "https://maclive.archeanz.com/plugins/huya/manifest.json",
       "entryUrl": "https://maclive.archeanz.com/plugins/huya/index.js",
-      "entrySha256": "cc4ce77d681d92a534599c869ccbc689fb6279ca06fe7090f6ba2d1e328535ee",
-      "sizeBytes": 21559,
+      "entrySha256": "1027ef10f5d44070689d0c46c32b4b47a4fecbc8a0c6f0d96f4a2040953167f3",
+      "sizeBytes": 21692,
       "badge": {
         "text": "虎",
         "color": "#facc15",

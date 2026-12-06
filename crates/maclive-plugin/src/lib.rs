@@ -1226,7 +1226,7 @@ mod tests {
         assert_eq!(douyin.match_input("https://www.tiktok.com/@tiktok/live").await.unwrap(), Some("ttlive:tiktok".into()));
         assert_eq!(douyin.match_input("tiktok:tiktok").await.unwrap(), Some("ttlive:tiktok".into()));
         assert_eq!(douyin.match_input("https://www.tiktok.com/@scout2015/video/6718335390845095173").await.unwrap(), Some("ttvid:https://www.tiktok.com/@scout2015/video/6718335390845095173".into()));
-        assert_eq!(douyin.match_input("https://vm.tiktok.com/ZM8abc123/").await.unwrap(), Some("ttvid:https://vm.tiktok.com/ZM8abc123/".into()));
+        assert_eq!(douyin.match_input("https://vm.tiktok.com/ZM8abc123/").await.unwrap(), Some("ttshort:https://vm.tiktok.com/ZM8abc123/".into()));
     }
 
     #[tokio::test]
@@ -1419,5 +1419,200 @@ mod tests {
                 .collect::<Vec<_>>()
         );
         assert!(!streams.is_empty(), "expected playable streams for live hot room");
+    }
+
+    #[tokio::test]
+    async fn share_text_and_short_url_matching_across_all_plugins() {
+        let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../plugins");
+        let load = |name: &str| {
+            let name = name.to_string();
+            let dir = root.join(&name);
+            async move {
+                LoadedPlugin::load_from_dir(dir, &ProxyPolicy::Direct, HashMap::new())
+                    .await
+                    .unwrap_or_else(|e| panic!("failed to load {name}: {e}"))
+            }
+        };
+
+        let bili = load("bilibili").await;
+        let yt = load("youtube").await;
+        let douyin = load("douyin").await;
+        let twitch = load("twitch").await;
+        let douyu = load("douyu").await;
+        let huya = load("huya").await;
+
+        // Bilibili: share snippet + bili2233.cn + locale path + bvid query
+        let norm_bili = maclive_core::normalize_room_input(
+            "【4K 60FPS SGY 起风了-哔哩哔哩】 https://bili2233.cn/WJhOgrB",
+        );
+        assert_eq!(norm_bili, "https://bili2233.cn/WJhOgrB");
+        assert_eq!(
+            bili.match_input(&norm_bili).await.unwrap().as_deref(),
+            Some("b23:bili2233.cn/WJhOgrB")
+        );
+        assert_eq!(
+            bili.match_input("https://www.bilibili.com/zh-Hans/video/BV1qUsU6cEhM?p=2")
+                .await
+                .unwrap()
+                .as_deref(),
+            Some("vod:BV1qUsU6cEhM:p2")
+        );
+        assert_eq!(
+            bili.match_input("https://www.bilibili.com/list/watchlater?bvid=BV1qUsU6cEhM")
+                .await
+                .unwrap()
+                .as_deref(),
+            Some("vod:BV1qUsU6cEhM")
+        );
+        assert_eq!(
+            bili.match_input("https://b23.tv/BV1qUsU6cEhM")
+                .await
+                .unwrap()
+                .as_deref(),
+            Some("vod:BV1qUsU6cEhM")
+        );
+
+        // YouTube: music, embed, channel handle without /live, prev= boundary bug
+        assert_eq!(
+            yt.match_input("https://music.youtube.com/watch?prev=11111111111&v=jfKfPfyJRdk&si=xyz")
+                .await
+                .unwrap()
+                .as_deref(),
+            Some("jfKfPfyJRdk")
+        );
+        assert_eq!(
+            yt.match_input("https://www.youtube-nocookie.com/embed/jfKfPfyJRdk")
+                .await
+                .unwrap()
+                .as_deref(),
+            Some("jfKfPfyJRdk")
+        );
+        assert_eq!(
+            yt.match_input("https://www.youtube.com/@LofiGirl")
+                .await
+                .unwrap()
+                .as_deref(),
+            Some("@LofiGirl")
+        );
+        assert_eq!(
+            yt.match_input("https://www.youtube.com/@LofiGirl/videos")
+                .await
+                .unwrap(),
+            None
+        );
+
+        // Douyin & TikTok: noisy share text + tiktok.com/t/ + root/live
+        let norm_dy = maclive_core::normalize_room_input(
+            "4.61 复制打开抖音，看看【某某】 https://v.douyin.com/iYabc123/ 05/12 r@R.kC oqE:/",
+        );
+        assert_eq!(
+            douyin.match_input(&norm_dy).await.unwrap().as_deref(),
+            Some("short:iYabc123")
+        );
+        assert_eq!(
+            douyin
+                .match_input("https://www.tiktok.com/t/ZP8abc123/")
+                .await
+                .unwrap()
+                .as_deref(),
+            Some("ttshort:https://www.tiktok.com/t/ZP8abc123/")
+        );
+        assert_eq!(
+            douyin
+                .match_input("https://www.douyin.com/root/live/123456789")
+                .await
+                .unwrap()
+                .as_deref(),
+            Some("123456789")
+        );
+
+        // Twitch: player/popout support + clips.twitch.tv NOT falsely matched
+        assert_eq!(
+            twitch
+                .match_input("https://player.twitch.tv/?channel=esl_dota2&parent=example.com")
+                .await
+                .unwrap()
+                .as_deref(),
+            Some("esl_dota2")
+        );
+        assert_eq!(
+            twitch
+                .match_input("https://www.twitch.tv/popout/esl_dota2/chat")
+                .await
+                .unwrap()
+                .as_deref(),
+            Some("esl_dota2")
+        );
+        assert_eq!(
+            twitch
+                .match_input("https://clips.twitch.tv/FunnyClipSlug")
+                .await
+                .unwrap(),
+            None
+        );
+
+        // Douyu & Huya: mobile/iframe share links
+        assert_eq!(
+            douyu
+                .match_input("https://m.douyu.com/room/share/9999?dyshid=abc")
+                .await
+                .unwrap()
+                .as_deref(),
+            Some("9999")
+        );
+        let norm_huya = maclive_core::normalize_room_input(
+            "【DANK1NG】正在虎牙直播，快来看看！https://m.huya.com/10188",
+        );
+        assert_eq!(
+            huya.match_input(&norm_huya).await.unwrap().as_deref(),
+            Some("10188")
+        );
+        assert_eq!(
+            huya.match_input("https://liveshare.huya.com/iframe/10188")
+                .await
+                .unwrap()
+                .as_deref(),
+            Some("10188")
+        );
+    }
+
+    #[tokio::test]
+    #[ignore]
+    async fn live_smoke_bilibili_share_bili2233() {
+        let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../plugins");
+        let bili = LoadedPlugin::load_from_dir(
+            root.join("bilibili"),
+            &ProxyPolicy::InheritSystem,
+            HashMap::new(),
+        )
+        .await
+        .expect("bilibili plugin must load");
+
+        let raw_share = "【4K 60FPS SGY 起风了-哔哩哔哩】 https://bili2233.cn/WJhOgrB";
+        let normalized = maclive_core::normalize_room_input(raw_share);
+        assert_eq!(normalized, "https://bili2233.cn/WJhOgrB");
+
+        let matched = bili
+            .match_input(&normalized)
+            .await
+            .expect("match_input")
+            .expect("bilibili must match bili2233.cn");
+        let room = bili.get_room_info(&matched).await.expect("get_room_info");
+        let streams = bili
+            .get_streams(&room.room_id, &StreamOptions::default())
+            .await
+            .expect("get_streams");
+
+        assert!(!streams.is_empty(), "expected playable streams for bili2233.cn video");
+        println!(
+            "Bilibili share smoke OK: room_id={} title={} anchor={} streams={:?}",
+            room.room_id,
+            room.title,
+            room.anchor_name,
+            streams
+                .iter()
+                .map(|s| format!("{}[{:?}]", s.label, s.codec))
+                .collect::<Vec<_>>()
+        );
     }
 }

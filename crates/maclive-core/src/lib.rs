@@ -1,4 +1,7 @@
+pub mod input;
 pub mod storage;
+
+pub use input::{extract_url_from_text, normalize_room_input};
 
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;

@@ -346,28 +346,54 @@
     return h;
   }
 
-  async function resolveB23Short(code, ctx) {
-    if (b23ResolveCache[code]) return b23ResolveCache[code];
-    const resp = await ctx.http.fetch({
-      url: `https://b23.tv/${code}`,
-      method: "GET",
-      headers: { "User-Agent": DEFAULT_HEADERS["User-Agent"] },
-      followRedirects: false,
-    });
-    const loc = resp.headers["location"] || resp.headers["Location"] || "";
-    const liveM = /live\.bilibili\.com\/(?:blanc\/|h5\/)?(\d+)/i.exec(loc);
-    if (liveM) {
-      b23ResolveCache[code] = liveM[1];
-      return liveM[1];
-    }
-    const vidM = /bilibili\.com\/video\/(BV[A-Za-z0-9]+|av\d+)/i.exec(loc);
+  function parseBiliTargetUrl(urlStr) {
+    const liveM = /live\.bilibili\.com\/(?:blanc\/|h5\/|neptune\/)?(\d+)/i.exec(urlStr);
+    if (liveM) return liveM[1];
+    const vidM =
+      /(?:www\.|m\.)?bilibili\.com\/(?:[a-z]{2}(?:-[A-Za-z0-9]+)?\/)?video\/(BV[A-Za-z0-9]+|av\d+)/i.exec(
+        urlStr
+      );
     if (vidM) {
-      const pM = /[?&]p=(\d+)/i.exec(loc);
-      const id = `vod:${vidM[1]}${pM ? `:p${pM[1]}` : ""}`;
-      b23ResolveCache[code] = id;
-      return id;
+      const pM = /[?&]p=(\d+)/i.exec(urlStr);
+      return `vod:${vidM[1]}${pM ? `:p${pM[1]}` : ""}`;
     }
-    throw new Error(`无法解析 b23.tv 短链: https://b23.tv/${code}`);
+    const bvidParam = /(?:www\.|m\.)?bilibili\.com\/[^#\s]*[?&]bvid=(BV[A-Za-z0-9]+)/i.exec(urlStr);
+    if (bvidParam) {
+      const pM = /[?&]p=(\d+)/i.exec(urlStr);
+      return `vod:${bvidParam[1]}${pM ? `:p${pM[1]}` : ""}`;
+    }
+    return null;
+  }
+
+  async function resolveB23Short(shortSpec, ctx) {
+    if (b23ResolveCache[shortSpec]) return b23ResolveCache[shortSpec];
+    const initialUrl = shortSpec.includes("/")
+      ? `https://${shortSpec}`
+      : `https://b23.tv/${shortSpec}`;
+    let currentUrl = initialUrl;
+    let lastLoc = "";
+    for (let hop = 0; hop < 4; hop++) {
+      const resp = await ctx.http.fetch({
+        url: currentUrl,
+        method: "GET",
+        headers: { "User-Agent": DEFAULT_HEADERS["User-Agent"] },
+        followRedirects: false,
+      });
+      const loc = resp.headers["location"] || resp.headers["Location"] || "";
+      if (!loc) break;
+      lastLoc = loc;
+      const parsed = parseBiliTargetUrl(loc);
+      if (parsed) {
+        b23ResolveCache[shortSpec] = parsed;
+        return parsed;
+      }
+      if (/^https?:\/\//i.test(loc)) {
+        currentUrl = loc;
+      } else {
+        break;
+      }
+    }
+    throw new Error(`无法解析 B站短链: ${initialUrl}${lastLoc ? ` -> ${lastLoc}` : ""}`);
   }
 
   function parseVodTarget(roomId) {
@@ -571,15 +597,20 @@
       if (prefixVod) return `vod:${prefixVod[1]}`;
       const bareBv = /^(BV[A-Za-z0-9]{10,12})$/.exec(trimmed);
       if (bareBv) return `vod:${bareBv[1]}`;
-      const liveM = /live\.bilibili\.com\/(?:blanc\/|h5\/)?(\d+)/i.exec(trimmed);
-      if (liveM) return liveM[1];
-      const vidM = /(?:www\.|m\.)?bilibili\.com\/video\/(BV[A-Za-z0-9]+|av\d+)/i.exec(trimmed);
-      if (vidM) {
-        const pM = /[?&]p=(\d+)/i.exec(trimmed);
-        return `vod:${vidM[1]}${pM ? `:p${pM[1]}` : ""}`;
+      const direct = parseBiliTargetUrl(trimmed);
+      if (direct) return direct;
+      const shortM =
+        /(?:^|\/\/)(b23\.tv|bili2233\.cn|b22\.top|bili22\.cn|bili23\.cn|bili33\.cn|acg\.tv)\/([A-Za-z0-9_-]+)/i.exec(
+          trimmed
+        );
+      if (shortM) {
+        const host = shortM[1].toLowerCase();
+        const code = shortM[2];
+        if (/^(?:BV[A-Za-z0-9]{10,12}|av\d+)$/i.test(code)) {
+          return `vod:${code}`;
+        }
+        return host === "b23.tv" ? `b23:${code}` : `b23:${host}/${code}`;
       }
-      const b23M = /https?:\/\/b23\.tv\/([A-Za-z0-9]+)/i.exec(trimmed);
-      if (b23M) return `b23:${b23M[1]}`;
       return null;
     },
 

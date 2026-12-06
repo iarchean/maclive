@@ -3,11 +3,24 @@
   "name": "YouTube Live",
   "author": "MacLive",
   "description": "YouTube Live HLS 多档位、Innertube 实时弹幕与表情",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "apiVersion": 1,
   "entry": "index.js",
-  "domains": ["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"],
-  "urlPatterns": ["*://www.youtube.com/*", "*://youtube.com/*", "*://youtu.be/*"],
+  "domains": [
+    "youtube.com",
+    "www.youtube.com",
+    "m.youtube.com",
+    "music.youtube.com",
+    "youtu.be",
+    "www.youtube-nocookie.com"
+  ],
+  "urlPatterns": [
+    "*://*.youtube.com/*",
+    "*://youtube.com/*",
+    "*://youtu.be/*",
+    "*://*.youtu.be/*",
+    "*://www.youtube-nocookie.com/*"
+  ],
   "permissions": {
     "network": [
       "www.youtube.com",

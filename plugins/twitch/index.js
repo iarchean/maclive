@@ -280,10 +280,40 @@
       const trimmed = String(input || "").trim();
       const prefix = /^twitch:([a-zA-Z0-9_]{2,25})$/i.exec(trimmed);
       if (prefix) return prefix[1].toLowerCase();
-      const m = /(?:www\.|m\.)?twitch\.tv\/([a-zA-Z0-9_]{2,25})(?:[/?#]|$)/i.exec(trimmed);
+      const player =
+        /(?:^|\/\/)player\.twitch\.tv\/[^#\s]*[?&]channel=([a-zA-Z0-9_]{2,25})/i.exec(trimmed);
+      if (player) return player[1].toLowerCase();
+      const popout =
+        /(?:^|\/\/)(?:www\.|m\.)?twitch\.tv\/popout\/([a-zA-Z0-9_]{2,25})(?:[/?#]|$)/i.exec(
+          trimmed
+        );
+      if (popout) return popout[1].toLowerCase();
+      const m =
+        /(?:^|\/\/)(?:www\.|m\.)?twitch\.tv\/([a-zA-Z0-9_]{2,25})(?:[/?#]|$)/i.exec(trimmed);
       if (!m) return null;
       const login = m[1].toLowerCase();
-      if (["directory", "videos", "downloads", "jobs", "p", "settings"].includes(login)) {
+      if (
+        [
+          "directory",
+          "videos",
+          "downloads",
+          "jobs",
+          "p",
+          "settings",
+          "popout",
+          "moderator",
+          "embed",
+          "search",
+          "subscriptions",
+          "inventory",
+          "wallet",
+          "drops",
+          "turbo",
+          "activate",
+          "login",
+          "signup",
+        ].includes(login)
+      ) {
         return null;
       }
       return login;

@@ -479,9 +479,12 @@
 
     match(input) {
       const s = String(input || "").trim();
-      const pref = /^huya:([A-Za-z0-9_]+)$/i.exec(s);
+      const pref = /^huya:([A-Za-z0-9_-]+)$/i.exec(s);
       if (pref) return pref[1];
-      const m = /^(?:https?:\/\/)?(?:www\.|m\.)?huya\.com\/([A-Za-z0-9_]+)\/?(?:[?#].*)?$/i.exec(s);
+      const share = /(?:^|\/\/)liveshare\.huya\.com\/iframe\/([A-Za-z0-9_-]+)/i.exec(s);
+      if (share) return share[1];
+      const m =
+        /^(?:https?:\/\/)?(?:www\.|m\.)?huya\.com\/([A-Za-z0-9_-]+)\/?(?:[?#].*)?$/i.exec(s);
       if (m) {
         const reserved = /^(g|l|video|cache|index|search|myfollow|e|info|act|download)$/i;
         if (!reserved.test(m[1])) return m[1];

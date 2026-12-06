@@ -487,9 +487,11 @@ async fn load_all_plugins(
 async fn resolve_across_plugins(
     plugins: &HashMap<String, Arc<LoadedPlugin>>,
     settings: &AppSettings,
-    input: &str,
+    raw_input: &str,
     opts: &StreamOptions,
 ) -> Result<ResolvedRoom> {
+    let normalized = maclive_core::normalize_room_input(raw_input);
+    let input = normalized.as_str();
     let mut keys: Vec<&String> = plugins.keys().collect();
     keys.sort();
 

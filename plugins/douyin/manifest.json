@@ -3,7 +3,7 @@
   "name": "抖音 / TikTok",
   "author": "MacLive",
   "description": "抖音 & TikTok 直播原画流、短视频直播、短链解析与双平台热门推荐切换",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "apiVersion": 1,
   "entry": "index.js",
   "domains": [
@@ -11,6 +11,7 @@
     "douyin.com",
     "v.douyin.com",
     "iesdouyin.com",
+    "webcast.amemv.com",
     "tiktok.com",
     "vm.tiktok.com",
     "vt.tiktok.com"
@@ -20,6 +21,7 @@
     "*://v.douyin.com/*",
     "*://*.douyin.com/*",
     "*://*.iesdouyin.com/*",
+    "*://*.amemv.com/*",
     "*://*.tiktok.com/*"
   ],
   "permissions": {
