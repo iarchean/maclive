@@ -23,7 +23,7 @@
         <a href="#validator">清单校验器</a>
       </nav>
       <div class="nav-actions">
-        <a class="btn btn-ghost" href="/registry.json" target="_blank" rel="noopener">registry.json</a>
+        <a class="btn btn-ghost nav-hide-xs" href="/registry.json" target="_blank" rel="noopener">registry.json</a>
         <a class="btn btn-primary" href="#plugins">浏览插件</a>
       </div>
     </div>
@@ -97,16 +97,16 @@
               <div class="hud-controls">
                 <div class="hud-group">
                   <span>❚❚</span>
-                  <span>↺ 5s</span>
-                  <span>↻ 5s</span>
+                  <span class="hud-hide-sm">↺ 5s</span>
+                  <span class="hud-hide-sm">↻ 5s</span>
                 </div>
                 <div class="hud-group">
-                  <span class="hud-chip" id="preview-rec">● REC</span>
+                  <span class="hud-chip hud-hide-sm" id="preview-rec">● REC</span>
                   <span class="hud-chip accent" id="preview-hl">✨ 高光</span>
                   <span class="hud-divider"></span>
                   <span class="hud-chip" id="preview-dm-btn">弹幕</span>
                   <span class="hud-chip" id="preview-quality">原画 60fps ▾</span>
-                  <span class="hud-divider"></span>
+                  <span class="hud-divider hud-hide-sm"></span>
                   <span>🔊</span>
                   <span>⤢</span>
                 </div>
@@ -341,7 +341,7 @@ globalThis.__maclivePlugin = {
         <button class="btn btn-ghost" id="audit-close" type="button" aria-label="关闭">✕</button>
       </div>
       <div id="audit-body"></div>
-      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:20px;padding-top:16px;border-top:1px solid var(--border);">
+      <div class="modal-actions">
         <a class="btn btn-secondary" id="audit-manifest-link" href="#" target="_blank" rel="noopener">manifest.json</a>
         <a class="btn btn-secondary" id="audit-script-link" href="#" target="_blank" rel="noopener">查看源码</a>
         <button class="btn btn-primary" id="audit-install-btn" type="button">在 MacLive 中安装</button>
