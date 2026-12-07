@@ -1615,4 +1615,52 @@ mod tests {
                 .collect::<Vec<_>>()
         );
     }
+
+    #[tokio::test]
+    #[ignore]
+    async fn live_smoke_youtube_live_and_vod() {
+        let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../plugins");
+        let yt = LoadedPlugin::load_from_dir(
+            root.join("youtube"),
+            &ProxyPolicy::InheritSystem,
+            HashMap::new(),
+        )
+        .await
+        .expect("youtube plugin must load");
+
+        let live_info = yt.get_room_info("wnPUOvn2kZI").await.expect("yt live info");
+        let live_streams = yt
+            .get_streams("wnPUOvn2kZI", &StreamOptions::default())
+            .await
+            .expect("yt live streams");
+        assert!(!live_streams.is_empty(), "expected live HLS streams");
+        let top_ua = live_streams[0]
+            .headers
+            .get("User-Agent")
+            .cloned()
+            .unwrap_or_default();
+        assert!(
+            top_ua.contains("com.google.android.youtube/"),
+            "expected ANDROID UA for live stream, got: {top_ua}"
+        );
+        assert!(
+            !live_streams[0].headers.contains_key("Origin"),
+            "native ANDROID stream should not send browser Origin header"
+        );
+
+        let vod_streams = yt
+            .get_streams("dQw4w9WgXcQ", &StreamOptions::default())
+            .await
+            .expect("yt vod streams");
+        assert!(!vod_streams.is_empty(), "expected VOD streams");
+
+        println!(
+            "YouTube live+vod smoke OK: live={} status={:?} top={} ua={} | vod_tiers={}",
+            live_info.title,
+            live_info.status,
+            live_streams[0].label,
+            top_ua,
+            vod_streams.len()
+        );
+    }
 }

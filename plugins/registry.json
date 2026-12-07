@@ -1,7 +1,7 @@
 {
   "name": "MacLive Official Plugin Registry",
   "baseUrl": "https://maclive.archeanz.com",
-  "updatedAt": "2026-12-06",
+  "updatedAt": "2026-12-07",
   "plugins": [
     {
       "id": "com.maclive.plugin.bilibili",
@@ -207,7 +207,7 @@
       "slug": "youtube",
       "name": "YouTube Live",
       "author": "MacLive",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "apiVersion": 1,
       "description": "YouTube Live HLS 多档位、Innertube 实时弹幕与表情",
       "domains": [
@@ -249,8 +249,8 @@
       "settingsSchema": [],
       "manifestUrl": "https://maclive.archeanz.com/plugins/youtube/manifest.json",
       "entryUrl": "https://maclive.archeanz.com/plugins/youtube/index.js",
-      "entrySha256": "3b266ba846b871d751772b2356f222778f8864ed6c8280e3375a745ae9b92420",
-      "sizeBytes": 24932,
+      "entrySha256": "18affc9aeee7647b7c7eecef13dbced7e5e05374a21cddfea694115fd2233530",
+      "sizeBytes": 26117,
       "badge": {
         "text": "YT",
         "color": "#ef4444",

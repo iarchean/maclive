@@ -3,7 +3,7 @@
   "name": "YouTube Live",
   "author": "MacLive",
   "description": "YouTube Live HLS 多档位、Innertube 实时弹幕与表情",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "apiVersion": 1,
   "entry": "index.js",
   "domains": [

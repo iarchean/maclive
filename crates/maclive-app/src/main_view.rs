@@ -123,6 +123,7 @@ enum AsyncActionResult {
         streams: Vec<StreamSource>,
         proxy_policy: ProxyPolicy,
         danmaku_rx: Option<mpsc::UnboundedReceiver<DanmakuEvent>>,
+        auto_reload_player: bool,
     },
     StreamsRefreshError(String),
     PluginSuggested {
@@ -268,6 +269,11 @@ pub struct MainAppView {
     // Timers & cross-window plugin sync
     last_tick: Instant,
     last_qr_poll: Instant,
+    last_health_poll: Instant,
+    last_health_frame_count: u64,
+    stall_started_at: Option<Instant>,
+    auto_recover_attempts: u32,
+    last_auto_recover_at: Option<Instant>,
     seen_plugin_generation: u64,
     refreshing_streams: bool,
 }
@@ -504,6 +510,11 @@ impl MainAppView {
             hot_rooms_error: None,
             last_tick: Instant::now(),
             last_qr_poll: Instant::now(),
+            last_health_poll: Instant::now(),
+            last_health_frame_count: 0,
+            stall_started_at: None,
+            auto_recover_attempts: 0,
+            last_auto_recover_at: None,
             seen_plugin_generation,
             refreshing_streams: false,
         };
@@ -835,7 +846,68 @@ impl MainAppView {
             let cur_gen = self.backend.plugin_generation();
             if cur_gen != self.seen_plugin_generation {
                 self.seen_plugin_generation = cur_gen;
-                self.refresh_current_room_after_plugin_reload();
+                self.refresh_current_room_streams(false);
+            }
+
+            // Live stream stall / EOF watchdog: automatically re-resolve fresh signed URLs
+            // if a live broadcast hits EOF or stalls in `paused-for-cache` (e.g., CDN token
+            // expiry or proxy egress IP switch).
+            if now.duration_since(self.last_health_poll) >= Duration::from_secs(1) {
+                self.last_health_poll = now;
+                let is_playing_live = !self.paused
+                    && !self.refreshing_streams
+                    && self.loading_message.is_none()
+                    && self
+                        .current_room
+                        .as_ref()
+                        .is_some_and(|r| r.status == LiveStatus::Live);
+                if is_playing_live {
+                    if let Some(p) = &self.player {
+                        let fc = p.frame_count();
+                        if fc != self.last_health_frame_count {
+                            self.last_health_frame_count = fc;
+                            self.stall_started_at = None;
+                            self.auto_recover_attempts = 0;
+                        } else if fc > 0 {
+                            let health = p.playback_health();
+                            if health.eof_reached || health.paused_for_cache || health.core_idle {
+                                let started = *self.stall_started_at.get_or_insert(now);
+                                let threshold = if health.eof_reached || (health.core_idle && !health.paused_for_cache) {
+                                    Duration::from_secs(4)
+                                } else {
+                                    Duration::from_secs(15)
+                                };
+                                let cooldown = Duration::from_secs(
+                                    (15u64 * (1u64 << self.auto_recover_attempts.min(3))).min(60),
+                                );
+                                let cooldown_ok = self
+                                    .last_auto_recover_at
+                                    .map(|t| now.duration_since(t) >= cooldown)
+                                    .unwrap_or(true);
+                                if now.duration_since(started) >= threshold
+                                    && cooldown_ok
+                                    && self.auto_recover_attempts < 5
+                                {
+                                    self.auto_recover_attempts += 1;
+                                    self.last_auto_recover_at = Some(now);
+                                    self.stall_started_at = None;
+                                    warn!(
+                                        attempt = self.auto_recover_attempts,
+                                        eof = health.eof_reached,
+                                        paused_for_cache = health.paused_for_cache,
+                                        "live stream stalled; re-resolving fresh stream URL"
+                                    );
+                                    self.show_toast("检测到断流，正在自动重连…");
+                                    self.refresh_current_room_streams(true);
+                                }
+                            } else {
+                                self.stall_started_at = None;
+                            }
+                        }
+                    }
+                } else {
+                    self.stall_started_at = None;
+                }
             }
         }
 
@@ -908,6 +980,11 @@ impl MainAppView {
                     self.danmaku = DanmakuEngine::new(self.danmaku.config.clone());
                     self.locked_aspect = None;
                     self.danmaku_rx = danmaku_rx;
+                    self.stall_started_at = None;
+                    self.auto_recover_attempts = 0;
+                    self.last_auto_recover_at = None;
+                    self.last_health_frame_count =
+                        self.player.as_ref().map(|p| p.frame_count()).unwrap_or(0);
                 }
                 AsyncActionResult::StreamsRefreshed {
                     plugin_id,
@@ -915,6 +992,7 @@ impl MainAppView {
                     streams,
                     proxy_policy,
                     danmaku_rx,
+                    auto_reload_player,
                 } => {
                     self.refreshing_streams = false;
                     let prev_quality = self
@@ -933,15 +1011,37 @@ impl MainAppView {
                                 .position(|s| !s.requires_login && !s.url.is_empty())
                         })
                         .unwrap_or(0);
+                    let recovered_stream = if auto_reload_player {
+                        streams
+                            .get(next_idx)
+                            .filter(|s| !s.requires_login && !s.url.is_empty())
+                            .cloned()
+                    } else {
+                        None
+                    };
                     self.current_plugin_id = Some(plugin_id);
                     self.current_room = Some(room);
                     self.current_streams = streams;
                     self.active_stream_idx = next_idx;
-                    self.current_proxy_policy = proxy_policy;
+                    self.current_proxy_policy = proxy_policy.clone();
                     if danmaku_rx.is_some() {
                         self.danmaku_rx = danmaku_rx;
                     }
-                    self.show_toast("账号状态已同步，清晰度列表已刷新");
+                    if let Some(src) = recovered_stream {
+                        if let Ok((url, audio_url)) =
+                            self.backend.register_proxied_media(&src, &proxy_policy)
+                        {
+                            if let Some(p) = &self.player {
+                                let _ = p.load_url_with_audio(&url, audio_url.as_deref());
+                                self.last_health_frame_count = p.frame_count();
+                            }
+                            self.paused = false;
+                            self.stall_started_at = None;
+                            self.show_toast("已自动重连直播流");
+                        }
+                    } else if !auto_reload_player {
+                        self.show_toast("账号状态已同步，清晰度列表已刷新");
+                    }
                 }
                 AsyncActionResult::StreamsRefreshError(err) => {
                     self.refreshing_streams = false;
@@ -1236,7 +1336,7 @@ impl MainAppView {
         });
     }
 
-    fn refresh_current_room_after_plugin_reload(&mut self) {
+    fn refresh_current_room_streams(&mut self, auto_reload_player: bool) {
         if self.loading_message.is_some() || self.refreshing_streams {
             return;
         }
@@ -1255,7 +1355,7 @@ impl MainAppView {
         std::thread::spawn(move || {
             match backend.resolve_room_three_tier_blocking(input, false) {
                 Ok(ResolveOutcome::Resolved(resolved)) => {
-                    let danmaku_rx = if resolved.plugin_id == "__fallback__" {
+                    let danmaku_rx = if auto_reload_player || resolved.plugin_id == "__fallback__" {
                         None
                     } else {
                         backend
@@ -1270,7 +1370,8 @@ impl MainAppView {
                         plugin = %resolved.plugin_id,
                         room = %resolved.room.room_id,
                         streams = resolved.streams.len(),
-                        "refreshed room streams after plugin reload"
+                        auto_reload_player,
+                        "refreshed room streams"
                     );
                     let _ = tx.send(AsyncActionResult::StreamsRefreshed {
                         plugin_id: resolved.plugin_id,
@@ -1278,6 +1379,7 @@ impl MainAppView {
                         streams: resolved.streams,
                         proxy_policy: resolved.proxy_policy,
                         danmaku_rx,
+                        auto_reload_player,
                     });
                 }
                 Ok(ResolveOutcome::SuggestPlugin { .. }) => {
@@ -1334,7 +1436,11 @@ impl MainAppView {
                         }
                         self.paused = false;
                         let _ = p.set_paused(false);
+                        self.last_health_frame_count = p.frame_count();
                     }
+                    self.stall_started_at = None;
+                    self.auto_recover_attempts = 0;
+                    self.last_auto_recover_at = None;
                     self.active_stream_idx = idx;
                     self.switching_stream_until = Some(Instant::now() + Duration::from_millis(1200));
                     self.quality_btn_hovered = false;
@@ -2094,7 +2200,7 @@ impl MainAppView {
                             .mt(px(3.0))
                             .text_size(px(12.5))
                             .text_color(theme::TEXT_TERTIARY())
-                            .child("Version 1.5"),
+                            .child(concat!("Version ", env!("CARGO_PKG_VERSION"))),
                     )
                     .child(
                         div()

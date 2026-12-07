@@ -160,6 +160,13 @@ struct SharedFrameState {
 }
 
 #[derive(Debug, Clone, Copy, Default)]
+pub struct PlaybackHealth {
+    pub eof_reached: bool,
+    pub paused_for_cache: bool,
+    pub core_idle: bool,
+}
+
+#[derive(Debug, Clone, Copy, Default)]
 pub struct PlaybackTimeline {
     pub current_secs: f64,
     pub cache_start_secs: f64,
@@ -510,6 +517,15 @@ impl MpvPlayer {
         self.shared.frame_seq.load(Ordering::Acquire)
     }
 
+    pub fn playback_health(&self) -> PlaybackHealth {
+        PlaybackHealth {
+            eof_reached: get_property_bool(&self.api, self.handle, "eof-reached").unwrap_or(false),
+            paused_for_cache: get_property_bool(&self.api, self.handle, "paused-for-cache")
+                .unwrap_or(false),
+            core_idle: get_property_bool(&self.api, self.handle, "core-idle").unwrap_or(false),
+        }
+    }
+
     fn command(&self, args: &[&str]) -> Result<()> {
         let c_strings: Vec<CString> = args
             .iter()
@@ -824,6 +840,24 @@ fn set_property(api: &MpvApi, handle: *mut MpvHandle, name: &str, val: &str) -> 
     Ok(())
 }
 
+fn get_property_bool(api: &MpvApi, handle: *mut MpvHandle, name: &str) -> Option<bool> {
+    let k = CString::new(name).ok()?;
+    let mut val: c_int = 0;
+    let rc = unsafe {
+        (api.get_property)(
+            handle,
+            k.as_ptr(),
+            mpv_ffi::MPV_FORMAT_FLAG,
+            (&mut val as *mut c_int) as *mut c_void,
+        )
+    };
+    if rc >= 0 {
+        Some(val != 0)
+    } else {
+        None
+    }
+}
+
 fn get_property_f64(api: &MpvApi, handle: *mut MpvHandle, name: &str) -> Option<f64> {
     let k = CString::new(name).ok()?;
     let mut val: f64 = 0.0;
@@ -1058,6 +1092,119 @@ mod tests {
                 fps,
                 drops
             );
+        }
+    }
+
+    #[tokio::test]
+    #[ignore]
+    async fn live_diag_youtube_live_playback() {
+        let ua_web = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+        let ua_and = "com.google.android.youtube/20.10.38 (Linux; U; Android 14) gzip";
+        let vid = "wnPUOvn2kZI";
+
+        let mut b = reqwest::Client::builder().user_agent(ua_web);
+        if let Some(sp) = maclive_macos::detect_system_proxy() {
+            println!("System proxy detected: {sp}");
+            if let Ok(p) = reqwest::Proxy::all(&sp) {
+                b = b.proxy(p);
+            }
+        }
+        let client = b.build().unwrap();
+        let html = client
+            .get(format!("https://www.youtube.com/watch?v={vid}"))
+            .header("Accept-Language", "en-US,en;q=0.9")
+            .send()
+            .await
+            .unwrap()
+            .text()
+            .await
+            .unwrap();
+        let extract = |marker: &str| -> Option<String> {
+            let start = html.find(marker)? + marker.len();
+            let end = html[start..].find('"')?;
+            Some(html[start..start + end].to_string())
+        };
+        let key = extract("\"INNERTUBE_API_KEY\":\"").unwrap();
+        let vis = extract("\"VISITOR_DATA\":\"").unwrap_or_default();
+
+        let pjson: serde_json::Value = client
+            .post(format!("https://www.youtube.com/youtubei/v1/player?key={key}&prettyPrint=false"))
+            .header("User-Agent", ua_and)
+            .header("X-YouTube-Client-Name", "3")
+            .header("X-YouTube-Client-Version", "20.10.38")
+            .header("X-Goog-Visitor-Id", &vis)
+            .json(&serde_json::json!({
+                "videoId": vid,
+                "context": { "client": {
+                    "clientName": "ANDROID",
+                    "clientVersion": "20.10.38",
+                    "androidSdkVersion": 34,
+                    "osName": "Android",
+                    "osVersion": "14",
+                    "hl": "en",
+                    "gl": "US",
+                    "visitorData": vis
+                }},
+                "contentCheckOk": true,
+                "racyCheckOk": true
+            }))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        let master_url = pjson["streamingData"]["hlsManifestUrl"].as_str().unwrap().to_string();
+        let master = client
+            .get(&master_url)
+            .header("User-Agent", ua_and)
+            .send()
+            .await
+            .unwrap()
+            .text()
+            .await
+            .unwrap();
+        let variant_url = master
+            .lines()
+            .map(str::trim)
+            .filter(|l| l.starts_with("http"))
+            .last()
+            .unwrap()
+            .to_string();
+        println!("Playing ANDROID variant: {}", &variant_url[..variant_url.len().min(160)]);
+
+        let proxy = proxy::StreamProxy::start().await.unwrap();
+        let mut hdrs = std::collections::HashMap::new();
+        hdrs.insert("User-Agent".into(), ua_and.into());
+        let local_url = proxy
+            .register_stream(variant_url, hdrs, &maclive_core::ProxyPolicy::InheritSystem)
+            .unwrap();
+
+        let player = MpvPlayer::new(1280, 720).unwrap();
+        let _ = set_property(&player.api, player.handle, "ao", "null");
+        player.load_url(&local_url).unwrap();
+
+        let mut last_frames = 0u64;
+        for step in 1..=12 {
+            tokio::time::sleep(Duration::from_secs(5)).await;
+            let f = player.frame_count();
+            let tl = player.playback_timeline();
+            let eof = get_property_bool(&player.api, player.handle, "eof-reached");
+            let idle = get_property_bool(&player.api, player.handle, "core-idle");
+            let pfc = get_property_bool(&player.api, player.handle, "paused-for-cache");
+            let fps = get_property_f64(&player.api, player.handle, "estimated-vf-fps");
+            println!(
+                "t={:3}s df={:4} pos={:.1}s cache_end={:.1}s eof={:?} idle={:?} pfc={:?} fps={:?}",
+                step * 5,
+                f.saturating_sub(last_frames),
+                tl.current_secs,
+                tl.cache_end_secs,
+                eof,
+                idle,
+                pfc,
+                fps
+            );
+            last_frames = f;
         }
     }
 }

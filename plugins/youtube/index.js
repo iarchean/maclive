@@ -65,6 +65,8 @@
     return `https://www.youtube.com/watch?v=${encodeURIComponent(roomId)}`;
   }
 
+  const ANDROID_UA =
+    "com.google.android.youtube/20.10.38 (Linux; U; Android 14) gzip";
   const ANDROID_VR_UA =
     "com.google.android.apps.youtube.vr.oculus/1.65.10 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip";
 
@@ -73,6 +75,7 @@
     const sources = [];
     let pending = null;
     const ua = streamUa || USER_AGENT;
+    const isBrowserUa = ua === USER_AGENT;
     for (const raw of lines) {
       const line = raw.trim();
       if (line.startsWith("#EXT-X-STREAM-INF:")) {
@@ -89,6 +92,13 @@
           bw: bw ? Number(bw[1]) : 0,
         };
       } else if (line && !line.startsWith("#") && pending) {
+        const streamHeaders = isBrowserUa
+          ? {
+              "User-Agent": ua,
+              Origin: "https://www.youtube.com",
+              Referer: "https://www.youtube.com/",
+            }
+          : { "User-Agent": ua };
         sources.push({
           id: `yt-${sources.length + 1}`,
           label: pending.label,
@@ -97,11 +107,7 @@
           protocol: "hls",
           codec: "avc",
           url: line,
-          headers: {
-            "User-Agent": ua,
-            Origin: "https://www.youtube.com",
-            Referer: "https://www.youtube.com/",
-          },
+          headers: streamHeaders,
         });
         pending = null;
       }
@@ -249,45 +255,70 @@
       let vodStreamingData = playerResp.streamingData || null;
       let streamUa = USER_AGENT;
 
-      // Fallback: call Innertube player API with ANDROID_VR client (returns muxed 1080p60..144p HLS
-      // for Live AND direct 4K/2K/1080p adaptiveFormats + audio for VOD cleanly without poToken).
+      // Fallback: call Innertube player API.
+      // - For Live broadcasts, prefer ANDROID (20.10.38): ANDROID_VR's live HLS segments
+      //   hit YouTube's GVS 403 cutoff after ~30-40s, whereas ANDROID stays 200 OK continuously.
+      // - For VOD, prefer ANDROID_VR (returns direct 4K/2K/1080p adaptiveFormats + audio without poToken).
+      const vd = playerResp.videoDetails || {};
+      const micro =
+        (playerResp.microformat && playerResp.microformat.playerMicroformatRenderer) || {};
+      const isLiveBroadcast = Boolean(
+        vd.isLive ||
+          (micro.liveBroadcastDetails && micro.liveBroadcastDetails.isLiveNow) ||
+          Number(vd.lengthSeconds || 0) === 0
+      );
       const videoId =
-        (playerResp.videoDetails && playerResp.videoDetails.videoId) ||
+        (vd && vd.videoId) ||
         (/^[A-Za-z0-9_-]{11}$/.test(roomId) ? roomId : "");
       if (!hlsUrl && videoId) {
         const keyMatch = /"INNERTUBE_API_KEY":"([^"]+)"/.exec(resp.bodyText);
         const visitorMatch = /"VISITOR_DATA":"([^"]+)"/.exec(resp.bodyText);
         const visitorData = visitorMatch ? visitorMatch[1] : "";
         if (keyMatch) {
-          const candidates = [
-            {
-              name: "ANDROID_VR",
-              ua: ANDROID_VR_UA,
-              clientId: "28",
-              client: {
-                clientName: "ANDROID_VR",
-                clientVersion: "1.65.10",
-                deviceMake: "Oculus",
-                deviceModel: "Quest 3",
-                androidSdkVersion: 32,
-                osName: "Android",
-                osVersion: "12L",
-                hl: "en",
-                gl: "US",
-              },
+          const androidCand = {
+            name: "ANDROID",
+            ua: ANDROID_UA,
+            clientId: "3",
+            client: {
+              clientName: "ANDROID",
+              clientVersion: "20.10.38",
+              androidSdkVersion: 34,
+              osName: "Android",
+              osVersion: "14",
+              hl: "en",
+              gl: "US",
             },
-            {
-              name: "WEB",
-              ua: USER_AGENT,
-              clientId: "1",
-              client: {
-                clientName: "WEB",
-                clientVersion: "2.20250311.03.00",
-                hl: "en",
-                gl: "US",
-              },
+          };
+          const androidVrCand = {
+            name: "ANDROID_VR",
+            ua: ANDROID_VR_UA,
+            clientId: "28",
+            client: {
+              clientName: "ANDROID_VR",
+              clientVersion: "1.65.10",
+              deviceMake: "Oculus",
+              deviceModel: "Quest 3",
+              androidSdkVersion: 32,
+              osName: "Android",
+              osVersion: "12L",
+              hl: "en",
+              gl: "US",
             },
-          ];
+          };
+          const webCand = {
+            name: "WEB",
+            ua: USER_AGENT,
+            clientId: "1",
+            client: {
+              clientName: "WEB",
+              clientVersion: "2.20250311.03.00",
+              hl: "en",
+              gl: "US",
+            },
+          };
+          const candidates = isLiveBroadcast
+            ? [androidCand, androidVrCand, webCand]
+            : [androidVrCand, androidCand, webCand];
 
           for (const cand of candidates) {
             try {

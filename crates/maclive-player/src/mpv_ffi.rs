@@ -43,6 +43,7 @@ pub struct MpvOpenGlFbo {
 }
 
 pub const MPV_EVENT_SHUTDOWN: c_int = 1;
+pub const MPV_FORMAT_FLAG: c_int = 3;
 pub const MPV_FORMAT_DOUBLE: c_int = 5;
 
 pub const MPV_RENDER_PARAM_INVALID: c_int = 0;

@@ -108,7 +108,9 @@ impl StreamProxy {
         headers: HashMap<String, String>,
         proxy_policy: &ProxyPolicy,
     ) -> Result<String> {
-        let mut builder = reqwest::Client::builder();
+        let mut builder = reqwest::Client::builder()
+            .connect_timeout(std::time::Duration::from_secs(10))
+            .read_timeout(std::time::Duration::from_secs(20));
         match proxy_policy {
             ProxyPolicy::InheritSystem => {
                 if let Some(sys_proxy) = maclive_macos::detect_system_proxy() {
@@ -208,6 +210,9 @@ async fn proxy_upstream(
     };
 
     let status = StatusCode::from_u16(resp.status().as_u16()).unwrap_or(StatusCode::OK);
+    if status.is_client_error() || status.is_server_error() {
+        warn!(status = %status, url = %upstream_url, "upstream proxy returned HTTP error");
+    }
     let content_type = resp
         .headers()
         .get("content-type")
